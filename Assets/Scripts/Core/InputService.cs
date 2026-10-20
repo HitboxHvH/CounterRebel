@@ -1,58 +1,98 @@
 using UnityEngine.InputSystem;
 using UnityEngine;
-using System;
 
 public class InputService : MonoBehaviour
 {   
     /*InputService:
-
+    Сервис отвечает за обработку ввода с устройств ввода
+    передает ввод через интерфейс IUnitInteractable
     */
 
-    //To do:Add EventBus
-
     private Camera cam;
-    private Vector2 mousePos;
+    private Vector2 mousePosition;
     private LayerMask playerUnitMask;
     private RaycastHit2D unitHit;
-
-
-    public event Action<GameObject> hoverUnit; //To do: Rename
-    private GameObject currentHovered; //Test new code
+    private IUnitInteractable hoveredUnit;
+    private IUnitInteractable pressedUnit;
+    private IUnitInteractable draggedUnit;
+    private Vector2 pressPosition;
+    private float dragThreshold = 0.1f;
 
 
 
     void Start()
     {
-        cam = Camera.main;
-        playerUnitMask = LayerMask.GetMask("UnitPlayer");      
+        cam = Camera.main; if (cam == null) Debug.LogError($"InputService: Компонент 'cam' не найден!");
+        playerUnitMask = LayerMask.GetMask("UnitPlayer"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
     }
 
 
     void Update()
     {
-        mousePos = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-        unitHit = Physics2D.Raycast(mousePos, Vector2.zero, Mathf.Infinity, playerUnitMask);
+        mousePosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        unitHit = Physics2D.Raycast(mousePosition, Vector2.zero, Mathf.Infinity, playerUnitMask);
+        IUnitInteractable newHovered = null;
+        if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHovered);
 
-        // 1. Кто под мышью СЕЙЧАС (или null, если никого)
-        GameObject newHovered = unitHit.collider != null ? unitHit.collider.gameObject : null;
+        //To do: Перенести архитектуру инпута из прошлого прототипа 
+        UpdateDrag(newHovered);
 
-        // 2. Сравниваем "сейчас" с "прошлым кадром"
-        if (newHovered != currentHovered)      // ← срабатывает ТОЛЬКО при смене
-        {   
-            hoverUnit?.Invoke(newHovered);   // ← шлём ДАЖЕ null
 
-            // 3. Если новый не null — оповещаем
-            //if (newHovered != null) hoverUnit?.Invoke(newHovered);
 
-            // 4. Запоминаем новое состояние для следующего кадра
-            currentHovered = newHovered;
+        //To do: Есть двойное срабатывание при отпускании драга в пустоту ховер обрабатывается
+        // === ХОВЕР: блокируем, пока идёт драг ===
+        if (draggedUnit != null) return;   // ← новая строчка
+
+        // 2. Ничего не изменилось: ничего не шлём
+        if (newHovered == hoveredUnit) return;
+
+        // 3. Старому: погасни, новому: загорись
+        hoveredUnit?.SetHovered(false);
+        hoveredUnit = newHovered;
+        hoveredUnit?.SetHovered(true);
+    }
+
+
+    private void UpdateDrag(IUnitInteractable newHovered)
+    {
+        // ЛКМ нажали — запоминаем кандидата
+        if (Mouse.current.leftButton.wasPressedThisFrame && newHovered != null)
+        {
+            pressedUnit = newHovered;
+            pressPosition = mousePosition;
         }
 
+        // ЛКМ зажата
+        if (Mouse.current.leftButton.isPressed && pressedUnit != null)
+        {
+            // порог пройден — старт драга
+            if (draggedUnit == null && Vector2.Distance(mousePosition, pressPosition) > dragThreshold)
+            {
+                draggedUnit = pressedUnit;
+                draggedUnit.OnDragStarted(pressPosition);   // ← стартовая позиция
+            }
 
-        // если рейкаст что-то задел — вызываем событие, передаём GameObject
-        // if (unitHit.collider != null)
-        // {   
-        //     hoverUnit?.Invoke(unitHit.collider.gameObject);
-        // }
+            // драг идёт — обновляем
+            if (draggedUnit != null)
+            {
+                draggedUnit.OnDragUpdated(mousePosition);        // ← текущая позиция
+            }
+        }
+
+        // ЛКМ отпустили
+        if (Mouse.current.leftButton.wasReleasedThisFrame && pressedUnit != null)
+        {
+            if (draggedUnit != null)
+            {
+                draggedUnit.OnDragEnded();
+            }
+            else
+            {
+                pressedUnit.OnLeftClicked();
+            }
+
+            pressedUnit = null;
+            draggedUnit = null;
+        }
     }
 }

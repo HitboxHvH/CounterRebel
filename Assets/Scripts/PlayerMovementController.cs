@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class PlayerMovementController : MonoBehaviour
+public class PlayerMovementController : MonoBehaviour, IUnitInteractable
 {   
     /*PlayerMovementController:
     
@@ -15,47 +15,53 @@ public class PlayerMovementController : MonoBehaviour
 
 
 
-    // 1. Ссылка на InputService — кидаешь из инспектора
-    [SerializeField] private InputService inputService;
-    private bool hovered = false; //Test new code
+    private LineRenderer legsLineRenderer;
 
 
-
-
-
-    // 2. Подписка при включении объекта
-    private void OnEnable()
-    {
-        inputService.hoverUnit += OnHoverUnit;
-    }
-    
-    private void OnHoverUnit(GameObject unit)
-    {   
-        if (unit == gameObject && hovered == false)
-        {   
-            hovered = true;
-            Debug.Log($"{name}: на меня навели");
-        }
-        else if (unit != gameObject && hovered == true)
-        {
-            hovered = false;
-            Debug.Log($"{name}: с меня отвели");
-        }
-
-        // if (unit != gameObject) return;
-        // Debug.Log($"{name}: на меня навели");
-    }
+    private bool hovered = false; //?
 
 
 
     void Start()
     {
-        
+        rb2D = GetComponent<Rigidbody2D>();
+        //legsLineRenderer = transform.Find("Legs").GetComponent<LineRenderer>();
     }
 
 
     void Update()
     {
         
+    }
+
+
+    public void SetHovered(bool value)
+    {
+        hovered = value;
+        Debug.Log($"{name}: {(value ? "на меня навели" : "с меня отвели")}");
+    }
+
+    public void OnLeftClicked()
+    {
+        Debug.Log($"{name}: клик");
+        //To do: Доделать
+    }
+    
+    public void OnDragStarted(Vector2 startPos)
+    {
+        Debug.Log($"{name}: драг начался в {startPos}");
+        //To do: Доделать
+    }
+
+    public void OnDragUpdated(Vector2 mousePos)
+    {   
+        Debug.Log($"{name}: драг обновлён, мышь в {mousePos}");
+        //To do: Доделать
+    }
+
+    public void OnDragEnded()
+    {   
+        Debug.Log($"{name}: драг закончен");
+        //To do: Доделать
     }
 }
