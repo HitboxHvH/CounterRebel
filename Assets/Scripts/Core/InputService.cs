@@ -31,55 +31,52 @@ public class InputService : MonoBehaviour
     {
         mousePosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
         unitHit = Physics2D.Raycast(mousePosition, Vector2.zero, Mathf.Infinity, playerUnitMask);
-        IUnitInteractable newHovered = null;
-        if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHovered);
+        IUnitInteractable newHoveredUnit = null;
+        if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHoveredUnit);
 
-        //To do: Перенести архитектуру инпута из прошлого прототипа 
-        UpdateDrag(newHovered);
-
-
-
-        //To do: Есть двойное срабатывание при отпускании драга в пустоту ховер обрабатывается
-        // === ХОВЕР: блокируем, пока идёт драг ===
-        if (draggedUnit != null) return;   // ← новая строчка
-
-        // 2. Ничего не изменилось: ничего не шлём
-        if (newHovered == hoveredUnit) return;
-
-        // 3. Старому: погасни, новому: загорись
-        hoveredUnit?.SetHovered(false);
-        hoveredUnit = newHovered;
-        hoveredUnit?.SetHovered(true);
+        HandleHover(newHoveredUnit);
+        HandleLeftClick(newHoveredUnit);
+        HandleRightClick(newHoveredUnit);
     }
 
 
-    private void UpdateDrag(IUnitInteractable newHovered)
+    private void HandleHover(IUnitInteractable newHoveredUnit)
     {
-        // ЛКМ нажали — запоминаем кандидата
-        if (Mouse.current.leftButton.wasPressedThisFrame && newHovered != null)
+        if (hoveredUnit != null && newHoveredUnit != hoveredUnit)
         {
-            pressedUnit = newHovered;
+            hoveredUnit.SetHovered(false);
+            hoveredUnit = null;
+        }
+
+        if (draggedUnit == null && newHoveredUnit != null && newHoveredUnit != hoveredUnit)
+        {
+            hoveredUnit = newHoveredUnit;
+            hoveredUnit.SetHovered(true);
+        }
+    }
+
+    private void HandleLeftClick(IUnitInteractable newHoveredUnit)
+    {
+        if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
+        {
+            pressedUnit = newHoveredUnit;
             pressPosition = mousePosition;
         }
 
-        // ЛКМ зажата
         if (Mouse.current.leftButton.isPressed && pressedUnit != null)
         {
-            // порог пройден — старт драга
             if (draggedUnit == null && Vector2.Distance(mousePosition, pressPosition) > dragThreshold)
             {
                 draggedUnit = pressedUnit;
-                draggedUnit.OnDragStarted(pressPosition);   // ← стартовая позиция
+                draggedUnit.OnDragStarted(pressPosition);
             }
 
-            // драг идёт — обновляем
             if (draggedUnit != null)
             {
-                draggedUnit.OnDragUpdated(mousePosition);        // ← текущая позиция
+                draggedUnit.OnDragUpdated(mousePosition);
             }
         }
 
-        // ЛКМ отпустили
         if (Mouse.current.leftButton.wasReleasedThisFrame && pressedUnit != null)
         {
             if (draggedUnit != null)
@@ -94,5 +91,10 @@ public class InputService : MonoBehaviour
             pressedUnit = null;
             draggedUnit = null;
         }
+    }
+
+    private void HandleRightClick(IUnitInteractable newHoveredUnit)
+    {
+        //To do: Позже доделать открытие UI для каждого юнита
     }
 }

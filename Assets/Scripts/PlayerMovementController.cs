@@ -18,7 +18,7 @@ public class PlayerMovementController : MonoBehaviour, IUnitInteractable
     private LineRenderer legsLineRenderer;
 
 
-    private bool hovered = false; //?
+    [SerializeField] private bool hovered = false; //?
 
 
 
@@ -38,7 +38,7 @@ public class PlayerMovementController : MonoBehaviour, IUnitInteractable
     public void SetHovered(bool value)
     {
         hovered = value;
-        Debug.Log($"{name}: {(value ? "на меня навели" : "с меня отвели")}");
+        Debug.Log($"{name}/{hovered}: {(value ? "на меня навели" : "с меня отвели")}");
     }
 
     public void OnLeftClicked()
