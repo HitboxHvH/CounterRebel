@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /*IUnitInteractable
-
+....
 */
 
 public interface IUnitInteractable

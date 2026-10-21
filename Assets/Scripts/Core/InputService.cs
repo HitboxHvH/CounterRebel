@@ -17,6 +17,7 @@ public class InputService : MonoBehaviour
     private IUnitInteractable draggedUnit;
     private Vector2 pressPosition;
     private float dragThreshold = 0.1f;
+    private PauseManager pauseManager;
 
 
 
@@ -24,6 +25,7 @@ public class InputService : MonoBehaviour
     {
         cam = Camera.main; if (cam == null) Debug.LogError($"InputService: Компонент 'cam' не найден!");
         playerUnitMask = LayerMask.GetMask("UnitPlayer"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
+        pauseManager = transform.parent.GetComponentInChildren<PauseManager>(); if (pauseManager == null) Debug.LogWarning($"InputService: Компонент 'pauseManager' не найден!");
     }
 
 
@@ -34,9 +36,10 @@ public class InputService : MonoBehaviour
         IUnitInteractable newHoveredUnit = null;
         if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHoveredUnit);
 
-        HandleHover(newHoveredUnit);
-        HandleLeftClick(newHoveredUnit);
-        HandleRightClick(newHoveredUnit);
+        HandleHover(newHoveredUnit); //To do(не критично): В текущий момент могут быть баги с ховером при драге может конфликтовать
+        HandlePrimaryAction(newHoveredUnit);
+        HandleSecondaryAction(newHoveredUnit);
+        HandlePause();
     }
 
 
@@ -55,7 +58,7 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandleLeftClick(IUnitInteractable newHoveredUnit)
+    private void HandlePrimaryAction(IUnitInteractable newHoveredUnit)
     {
         if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
         {
@@ -93,8 +96,16 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandleRightClick(IUnitInteractable newHoveredUnit)
+    private void HandleSecondaryAction(IUnitInteractable newHoveredUnit)
     {
         //To do: Позже доделать открытие UI для каждого юнита
+    }
+
+    private void HandlePause()
+    {
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            if (pauseManager != null) pauseManager.TogglePause();
+        }
     }
 }
