@@ -39,7 +39,7 @@ public class InputService : MonoBehaviour
         HandleHover(newHoveredUnit); //To do(не критично): В текущий момент могут быть баги с ховером при драге может конфликтовать
         HandlePrimaryAction(newHoveredUnit);
         HandleSecondaryAction(newHoveredUnit);
-        HandlePause();
+        HandlePause(); //To do: Сделать ренейм Типо как самые менее частые функции ввода
     }
 
 
