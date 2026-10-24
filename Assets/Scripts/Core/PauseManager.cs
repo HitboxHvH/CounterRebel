@@ -5,14 +5,17 @@ public class PauseManager : MonoBehaviour
     /*PauseManager:
     ...
     */
-
+    
+    [Header("Ссылки:")]
+    [Tooltip("Ссылка на индикатор")]
+    [SerializeField] private PauseIndicator pauseIndicator;
     private bool isPaused = false;
 
 
 
     void Start()
     {   
-        //To do: Тут добавить получение ссылки на визуальную часть
+        if (pauseIndicator == null) Debug.LogWarning($"PauseManager: Ссылка 'pauseIndicator' не действительна!");
         PauseOn();
     }
 
@@ -35,7 +38,7 @@ public class PauseManager : MonoBehaviour
         isPaused = true;
         Time.timeScale = 0f;
         //To do: Тут добавить выключение звука в сцене
-        //To do: Тут добавить обновление визуала с null-guard
+        pauseIndicator?.ShowPaused();
         Debug.Log($"PauseManager: Игра стоит на паузе timeScale:{Time.timeScale}.");
     }
 
@@ -44,7 +47,7 @@ public class PauseManager : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1f;
         //To do: Тут добавить включение звука в сцене
-        //To do: Тут добавить обновление визуала с null-guard
+        pauseIndicator?.ShowPlaying();
         Debug.Log($"PauseManager: Игра продолжается timeScale:{Time.timeScale}.");
     }
 }
