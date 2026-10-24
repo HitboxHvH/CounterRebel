@@ -6,6 +6,9 @@ public class TimeManager : MonoBehaviour
     ....
     */
 
+    [Header("Ссылки:")]
+    [Tooltip("Ссылка на модуль UI")]
+    [SerializeField] private TimerView timerView;
     private float startTime;
     private int currentMinutes;
     private int currentSeconds;
@@ -13,7 +16,8 @@ public class TimeManager : MonoBehaviour
 
 
     void Start()
-    {
+    {   
+        if (timerView == null) Debug.LogWarning($"TimeManager: Ссылка 'timeview' не действительна!");
         startTime = Time.time;
     }
 
@@ -23,8 +27,6 @@ public class TimeManager : MonoBehaviour
         float elapsed = Time.time - startTime;
         currentMinutes = Mathf.FloorToInt(elapsed / 60);
         currentSeconds = Mathf.FloorToInt(elapsed % 60);
-
-        // To do: передать currentMinutes / currentSeconds в TimerView
-        // timerView?.ShowTime(currentMinutes, currentSeconds);
+        timerView?.TimerUpdate(currentMinutes, currentSeconds);
     }
 }
