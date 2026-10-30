@@ -13,11 +13,16 @@ public class InputService : MonoBehaviour
     private LayerMask playerUnitMask;
     private RaycastHit2D unitHit;
     private IUnitInteractable hoveredUnit;
-    private IUnitInteractable pressedUnit;
-    private IUnitInteractable draggedUnit;
-    private Vector2 pressPosition;
+    private IUnitInteractable primaryPressedUnit;
+    private IUnitInteractable primaryDraggedUnit;
+    private Vector2 primaryPressPosition;
+    private IUnitInteractable secondaryPressedUnit;
+    private IUnitInteractable secondaryDraggedUnit;
+    private Vector2 secondaryPressPosition;
     private float dragThreshold = 0.1f;
+    private CameraController cameraController;
     private PauseManager pauseManager;
+    private Vector2? grabWorldPoint;
 
 
 
@@ -25,21 +30,27 @@ public class InputService : MonoBehaviour
     {
         cam = Camera.main; if (cam == null) Debug.LogError($"InputService: Компонент 'cam' не найден!");
         playerUnitMask = LayerMask.GetMask("UnitPlayer"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
+        if (cam != null && !cam.TryGetComponent(out cameraController)) Debug.LogWarning($"InputService: Компонент 'cameraController' не найден на Main Camera!");
         pauseManager = transform.parent.GetComponentInChildren<PauseManager>(); if (pauseManager == null) Debug.LogWarning($"InputService: Компонент 'pauseManager' не найден!");
     }
 
 
     void Update()
-    {
-        mousePosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-        unitHit = Physics2D.Raycast(mousePosition, Vector2.zero, Mathf.Infinity, playerUnitMask);
-        IUnitInteractable newHoveredUnit = null;
-        if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHoveredUnit);
+    {   
+        if (Mouse.current != null)
+        {
+            mousePosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            unitHit = Physics2D.Raycast(mousePosition, Vector2.zero, Mathf.Infinity, playerUnitMask);
+            IUnitInteractable newHoveredUnit = null;
+            if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHoveredUnit);
 
-        HandleHover(newHoveredUnit); //To do(не критично): В текущий момент могут быть баги с ховером при драге может конфликтовать
-        HandlePrimaryAction(newHoveredUnit);
-        HandleSecondaryAction(newHoveredUnit);
-        HandlePause(); //To do: Сделать ренейм Типо как самые менее частые функции ввода
+            HandleHover(newHoveredUnit);
+            HandlePrimaryAction(newHoveredUnit);
+            HandleSecondaryAction(newHoveredUnit);
+            HandleCamera();
+        }
+
+        HandlePause();
     }
 
 
@@ -51,7 +62,7 @@ public class InputService : MonoBehaviour
             hoveredUnit = null;
         }
 
-        if (draggedUnit == null && newHoveredUnit != null && newHoveredUnit != hoveredUnit)
+        if (primaryDraggedUnit == null && secondaryDraggedUnit == null && newHoveredUnit != null && newHoveredUnit != hoveredUnit)
         {
             hoveredUnit = newHoveredUnit;
             hoveredUnit.SetHovered(true);
@@ -59,50 +70,116 @@ public class InputService : MonoBehaviour
     }
 
     private void HandlePrimaryAction(IUnitInteractable newHoveredUnit)
-    {
+    {   
+        if (secondaryDraggedUnit != null) return;
+
         if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
         {
-            pressedUnit = newHoveredUnit;
-            pressPosition = mousePosition;
+            primaryPressedUnit = newHoveredUnit;
+            primaryPressPosition = mousePosition;
         }
 
-        if (Mouse.current.leftButton.isPressed && pressedUnit != null)
+        if (Mouse.current.leftButton.isPressed && primaryPressedUnit != null)
         {
-            if (draggedUnit == null && Vector2.Distance(mousePosition, pressPosition) > dragThreshold)
+            if (primaryDraggedUnit == null && Vector2.Distance(mousePosition, primaryPressPosition) > dragThreshold)
             {
-                draggedUnit = pressedUnit;
-                draggedUnit.OnDragStarted(pressPosition);
+                primaryDraggedUnit = primaryPressedUnit;
+                primaryDraggedUnit.OnPrimaryDragStarted(primaryPressPosition);
+                secondaryPressedUnit = null;
+                secondaryDraggedUnit = null;
             }
 
-            if (draggedUnit != null)
+            if (primaryDraggedUnit != null)
             {
-                draggedUnit.OnDragUpdated(mousePosition);
+                primaryDraggedUnit.OnPrimaryDragUpdated(mousePosition);
             }
         }
 
-        if (Mouse.current.leftButton.wasReleasedThisFrame && pressedUnit != null)
+        if (Mouse.current.leftButton.wasReleasedThisFrame && primaryPressedUnit != null)
         {
-            if (draggedUnit != null)
+            if (primaryDraggedUnit != null)
             {
-                draggedUnit.OnDragEnded();
+                primaryDraggedUnit.OnPrimaryDragEnded(mousePosition);
             }
             else
             {
-                pressedUnit.OnLeftClicked();
+                primaryPressedUnit.OnPrimaryClicked();
             }
 
-            pressedUnit = null;
-            draggedUnit = null;
+            primaryPressedUnit = null;
+            primaryDraggedUnit = null;
         }
     }
 
     private void HandleSecondaryAction(IUnitInteractable newHoveredUnit)
     {
-        //To do: Позже доделать открытие UI для каждого юнита
+        if (primaryDraggedUnit != null) return;
+
+        if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit != null)
+        {
+            secondaryPressedUnit = newHoveredUnit;
+            secondaryPressPosition = mousePosition;
+        }
+
+        if (Mouse.current.rightButton.isPressed && secondaryPressedUnit != null)
+        {
+            if (secondaryDraggedUnit == null && Vector2.Distance(mousePosition, secondaryPressPosition) > dragThreshold)
+            {
+                secondaryDraggedUnit = secondaryPressedUnit;
+                secondaryDraggedUnit.OnSecondaryDragStarted(secondaryPressPosition);
+                primaryPressedUnit = null;
+                primaryDraggedUnit = null;
+            }
+
+            if (secondaryDraggedUnit != null)
+            {
+                secondaryDraggedUnit.OnSecondaryDragUpdated(mousePosition);
+            }
+        }
+
+        if (Mouse.current.rightButton.wasReleasedThisFrame && secondaryPressedUnit != null)
+        {
+            if (secondaryDraggedUnit != null)
+            {
+                secondaryDraggedUnit.OnSecondaryDragEnded(mousePosition);
+            }
+            else
+            {
+                secondaryPressedUnit.OnSecondaryClicked();
+            }
+
+            secondaryPressedUnit = null;
+            secondaryDraggedUnit = null;
+        }
     }
 
-    private void HandlePause()
+    private void HandleCamera()
     {
+        float scroll = Mouse.current.scroll.ReadValue().y;
+        if (scroll > 0.01f)
+        {
+            cameraController?.ZoomIn(scroll);
+        }
+        else if (scroll < -0.01f)
+        {
+            cameraController?.ZoomOut(-scroll);
+        }
+
+        if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
+        {
+            if (grabWorldPoint == null) grabWorldPoint = mousePosition;
+            cameraController?.Pan(grabWorldPoint.Value - mousePosition);
+        }
+        else
+        {
+            grabWorldPoint = null;
+        }
+    }
+
+
+    private void HandlePause()
+    {   
+        if (Keyboard.current == null) return; //Test 
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             if (pauseManager != null) pauseManager.TogglePause();
