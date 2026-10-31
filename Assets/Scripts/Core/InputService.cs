@@ -11,7 +11,6 @@ public class InputService : MonoBehaviour
     private Camera cam;
     private Vector2 mousePosition;
     private LayerMask playerUnitMask;
-    private RaycastHit2D unitHit;
     private IUnitInteractable hoveredUnit;
     private IUnitInteractable primaryPressedUnit;
     private IUnitInteractable primaryDraggedUnit;
@@ -40,17 +39,20 @@ public class InputService : MonoBehaviour
         if (Mouse.current != null)
         {
             mousePosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            unitHit = Physics2D.Raycast(mousePosition, Vector2.zero, Mathf.Infinity, playerUnitMask);
+            Collider2D unitHit = Physics2D.OverlapPoint(mousePosition, playerUnitMask); //To do: Потом можно будет перейти на OverlapCircle для мобилок
             IUnitInteractable newHoveredUnit = null;
-            if (unitHit.collider != null) unitHit.collider.TryGetComponent(out newHoveredUnit);
+            if (unitHit != null) unitHit.TryGetComponent(out newHoveredUnit);
 
             HandleHover(newHoveredUnit);
             HandlePrimaryAction(newHoveredUnit);
             HandleSecondaryAction(newHoveredUnit);
             HandleCamera();
         }
-
-        HandlePause();
+        
+        if (Keyboard.current != null)
+        {
+            HandlePause();   
+        }
     }
 
 
@@ -178,8 +180,7 @@ public class InputService : MonoBehaviour
 
 
     private void HandlePause()
-    {   
-        if (Keyboard.current == null) return; //Test 
+    {
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             if (pauseManager != null) pauseManager.TogglePause();
