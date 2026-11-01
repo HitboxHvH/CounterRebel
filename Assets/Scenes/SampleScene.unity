@@ -559,6 +559,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 128e02f6b72d3f345858112f66503a72, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InputService
+  cameraController: {fileID: 519420033}
+  pauseManager: {fileID: 2129301488}
 --- !u!4 &347573855
 Transform:
   m_ObjectHideFlags: 0
@@ -724,10 +726,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4a1ad58f7708fa4292b1074d0103575, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraController
-  panSpeed: 3
-  zoomSpeed: 0.05
-  minZoom: 3
-  maxZoom: 10
 --- !u!1 &521787210
 GameObject:
   m_ObjectHideFlags: 0

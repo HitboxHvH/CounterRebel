@@ -19,9 +19,12 @@ public class InputService : MonoBehaviour
     private IUnitInteractable secondaryDraggedUnit;
     private Vector2 secondaryPressPosition;
     private float dragThreshold = 0.1f;
-    private CameraController cameraController;
-    private PauseManager pauseManager;
-    private Vector2? grabWorldPoint;
+    [Header("Ссылки:")]
+    [Tooltip("Ссылка на контроллер камеры")]
+    [SerializeField] private CameraController cameraController;
+    [Tooltip("Ссылка на менеджер паузы")]
+    [SerializeField] private PauseManager pauseManager;
+    private Vector2? grabWorldPoint; //To do: В идеал потом вынести в CameraController
 
 
 
@@ -29,8 +32,6 @@ public class InputService : MonoBehaviour
     {
         cam = Camera.main; if (cam == null) Debug.LogError($"InputService: Компонент 'cam' не найден!");
         playerUnitMask = LayerMask.GetMask("UnitPlayer"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
-        if (cam != null && !cam.TryGetComponent(out cameraController)) Debug.LogWarning($"InputService: Компонент 'cameraController' не найден на Main Camera!");
-        pauseManager = transform.parent.GetComponentInChildren<PauseManager>(); if (pauseManager == null) Debug.LogWarning($"InputService: Компонент 'pauseManager' не найден!");
     }
 
 
@@ -157,14 +158,10 @@ public class InputService : MonoBehaviour
 
     private void HandleCamera()
     {
-        float scroll = Mouse.current.scroll.ReadValue().y;
-        if (scroll > 0.01f)
+        float rawScroll = Mouse.current.scroll.ReadValue().y;
+        if (Mathf.Abs(rawScroll) > 0.01f)
         {
-            cameraController?.ZoomIn(scroll);
-        }
-        else if (scroll < -0.01f)
-        {
-            cameraController?.ZoomOut(-scroll);
+            cameraController?.Zoom(Mathf.Sign(rawScroll));
         }
 
         if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
