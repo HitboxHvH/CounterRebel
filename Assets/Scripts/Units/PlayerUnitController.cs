@@ -27,14 +27,22 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
     private Vector2? rotateDirection;
-    private bool isRotating;
     private bool isPathSet;
+    private bool isRotating;
 
 
     [Header("Настройки отображения:")]
     private LineRenderer bodyLineRenderer;
     private LineRenderer legsLineRenderer;
     private bool hovered = false;
+
+
+    [Header("Настройки звука:")]
+    [Tooltip("Звук бега")]
+    [SerializeField] private AudioClip runningSound;
+    [Tooltip("Звук ходьбы")]
+    [SerializeField] private AudioClip walkingSound;
+    private AudioSource legsAudioSource;
 
 
 
@@ -44,6 +52,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
         bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Компонент 'BodyLineRenderer' не найден!");
         legsLineRenderer = transform.Find("Legs").GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning("PlayerUnitController: Компонент 'LegsLineRenderer' не найден!");
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
+        legsAudioSource = transform.Find("Legs").GetComponent<AudioSource>(); if (legsAudioSource == null) Debug.LogWarning($"PlayerUnitController: Компонент 'LegsAudioSource' не найден!");
     }
 
 
@@ -132,6 +141,22 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     }
 
 
+    void LateUpdate()
+    {
+        if (isPathSet && !isStoped && pathPoints.Count > 0 && currentPointIndex < pathPoints.Count)
+        {
+            int pointsToDraw = pathPoints.Count - currentPointIndex + 1;
+            legsLineRenderer.positionCount = pointsToDraw;
+            legsLineRenderer.SetPosition(0, transform.position);
+
+            for (int i = 1; i < pointsToDraw; i++)
+            {
+                legsLineRenderer.SetPosition(i, pathPoints[currentPointIndex + i - 1]);
+            }
+        }
+    }
+
+
     private void StopMovement()
     {
         isStoped = true;
@@ -148,13 +173,13 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     {   
         //Test new code
         //To do: Необходимо будет продумать выбор скорости если будет механика перебежки
-        if (isPathSet == true && isStoped == false && currentPointIndex < pathPoints.Count)
+        if (isPathSet&& !isStoped && currentPointIndex < pathPoints.Count)
         {
             Vector2 currentPoint = pathPoints[currentPointIndex];
             Vector2 directionToPoint = (currentPoint - rb2D.position).normalized;
             rb2D.linearVelocity = directionToPoint * walkingSpeed;
 
-            if (isRotating == false && directionToPoint != Vector2.zero) //To do: Потом добавить проверку вижн системы
+            if (!isRotating && directionToPoint != Vector2.zero) //To do: Потом добавить проверку вижн системы
             {
                 float angleToPoint = Mathf.Atan2(directionToPoint.y, directionToPoint.x) * Mathf.Rad2Deg;
                 Quaternion pointRotation = Quaternion.Euler(0, 0, angleToPoint + 90f);
