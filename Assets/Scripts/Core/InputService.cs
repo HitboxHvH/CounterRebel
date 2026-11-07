@@ -5,25 +5,27 @@ public class InputService : MonoBehaviour
 {   
     /*InputService:
     Сервис отвечает за обработку ввода с устройств ввода
-    передает ввод через интерфейс IUnitInteractable
+    передает ввод через интерфейс IUnitControllable
     */
 
-    private Camera cam;
-    private Vector2 mousePosition;
-    private LayerMask playerUnitMask;
-    private IUnitInteractable hoveredUnit;
-    private IUnitInteractable primaryPressedUnit;
-    private IUnitInteractable primaryDraggedUnit;
-    private Vector2 primaryPressPosition;
-    private IUnitInteractable secondaryPressedUnit;
-    private IUnitInteractable secondaryDraggedUnit;
-    private Vector2 secondaryPressPosition;
-    private float dragThreshold = 0.1f;
     [Header("Ссылки:")]
     [Tooltip("Ссылка на контроллер камеры")]
     [SerializeField] private CameraController cameraController;
     [Tooltip("Ссылка на менеджер паузы")]
     [SerializeField] private PauseManager pauseManager;
+
+
+    private Camera cam;
+    private Vector2 pointerPosition;
+    private LayerMask playerUnitMask;
+    private IUnitControllable hoveredUnit;
+    private IUnitControllable primaryPressedUnit;
+    private IUnitControllable primaryDraggedUnit;
+    private Vector2 primaryPressPosition;
+    private IUnitControllable secondaryPressedUnit;
+    private IUnitControllable secondaryDraggedUnit;
+    private Vector2 secondaryPressPosition;
+    private float dragThreshold = 0.1f;
     private Vector2? grabWorldPoint; //To do: В идеал потом вынести в CameraController
 
 
@@ -39,9 +41,9 @@ public class InputService : MonoBehaviour
     {   
         if (Mouse.current != null)
         {
-            mousePosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            Collider2D unitHit = Physics2D.OverlapPoint(mousePosition, playerUnitMask); //To do: Потом можно будет перейти на OverlapCircle для мобилок
-            IUnitInteractable newHoveredUnit = null;
+            pointerPosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            Collider2D unitHit = Physics2D.OverlapPoint(pointerPosition, playerUnitMask); //To do: Потом можно будет перейти на OverlapCircle для мобилок
+            IUnitControllable newHoveredUnit = null;
             if (unitHit != null) unitHit.TryGetComponent(out newHoveredUnit);
 
             HandleHover(newHoveredUnit);
@@ -57,7 +59,7 @@ public class InputService : MonoBehaviour
     }
 
 
-    private void HandleHover(IUnitInteractable newHoveredUnit)
+    private void HandleHover(IUnitControllable newHoveredUnit)
     {
         if (hoveredUnit != null && newHoveredUnit != hoveredUnit)
         {
@@ -72,37 +74,37 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandlePrimaryAction(IUnitInteractable newHoveredUnit)
+    private void HandlePrimaryAction(IUnitControllable newHoveredUnit)
     {   
         if (secondaryDraggedUnit != null) return;
 
         if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
         {
             primaryPressedUnit = newHoveredUnit;
-            primaryPressPosition = mousePosition;
+            primaryPressPosition = pointerPosition;
         }
 
         if (Mouse.current.leftButton.isPressed && primaryPressedUnit != null)
         {
-            if (primaryDraggedUnit == null && Vector2.Distance(mousePosition, primaryPressPosition) > dragThreshold)
+            if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
             {
                 primaryDraggedUnit = primaryPressedUnit;
-                primaryDraggedUnit.OnPrimaryDragStarted(primaryPressPosition);
+                primaryDraggedUnit.OnPrimaryDragStarted();
                 secondaryPressedUnit = null;
                 secondaryDraggedUnit = null;
             }
-
+            
             if (primaryDraggedUnit != null)
             {
-                primaryDraggedUnit.OnPrimaryDragUpdated(mousePosition);
+                primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition);
             }
         }
 
         if (Mouse.current.leftButton.wasReleasedThisFrame && primaryPressedUnit != null)
-        {
+        {   
             if (primaryDraggedUnit != null)
             {
-                primaryDraggedUnit.OnPrimaryDragEnded(mousePosition);
+                primaryDraggedUnit.OnPrimaryDragEnded();
             }
             else
             {
@@ -114,37 +116,37 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandleSecondaryAction(IUnitInteractable newHoveredUnit)
+    private void HandleSecondaryAction(IUnitControllable newHoveredUnit)
     {
         if (primaryDraggedUnit != null) return;
 
         if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit != null)
         {
             secondaryPressedUnit = newHoveredUnit;
-            secondaryPressPosition = mousePosition;
+            secondaryPressPosition = pointerPosition;
         }
 
         if (Mouse.current.rightButton.isPressed && secondaryPressedUnit != null)
         {
-            if (secondaryDraggedUnit == null && Vector2.Distance(mousePosition, secondaryPressPosition) > dragThreshold)
+            if (secondaryDraggedUnit == null && Vector2.Distance(pointerPosition, secondaryPressPosition) > dragThreshold)
             {
                 secondaryDraggedUnit = secondaryPressedUnit;
-                secondaryDraggedUnit.OnSecondaryDragStarted(secondaryPressPosition);
+                secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition);
                 primaryPressedUnit = null;
                 primaryDraggedUnit = null;
             }
 
             if (secondaryDraggedUnit != null)
             {
-                secondaryDraggedUnit.OnSecondaryDragUpdated(mousePosition);
+                secondaryDraggedUnit.OnSecondaryDragUpdated(pointerPosition);
             }
         }
 
         if (Mouse.current.rightButton.wasReleasedThisFrame && secondaryPressedUnit != null)
-        {
+        {   
             if (secondaryDraggedUnit != null)
             {
-                secondaryDraggedUnit.OnSecondaryDragEnded(mousePosition);
+                secondaryDraggedUnit.OnSecondaryDragEnded();
             }
             else
             {
@@ -166,8 +168,8 @@ public class InputService : MonoBehaviour
 
         if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
         {
-            if (grabWorldPoint == null) grabWorldPoint = mousePosition;
-            cameraController?.Pan(grabWorldPoint.Value - mousePosition);
+            if (grabWorldPoint == null) grabWorldPoint = pointerPosition;
+            cameraController?.Pan(grabWorldPoint.Value - pointerPosition);
         }
         else
         {
@@ -180,7 +182,7 @@ public class InputService : MonoBehaviour
     {
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            if (pauseManager != null) pauseManager.TogglePause();
+            pauseManager?.TogglePause();
         }
     }
 }

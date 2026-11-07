@@ -1,0 +1,20 @@
+using UnityEngine;
+
+public interface IUnitControllable
+{       
+    /*IUnitControllable:
+    Интерфейс контракт дает возможность передавать команды ввода без прямого доступа.
+    */
+
+    void SetHovered(bool value);
+    
+    void OnPrimaryDragStarted();
+    void OnPrimaryDragUpdated(Vector2 pointerPosition);
+    void OnPrimaryDragEnded();
+    void OnPrimaryClicked();
+
+    void OnSecondaryDragStarted(Vector2 pointerPosition);
+    void OnSecondaryDragUpdated(Vector2 pointerPosition);
+    void OnSecondaryDragEnded();
+    void OnSecondaryClicked();
+}
