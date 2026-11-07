@@ -51,8 +51,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     void Start()
     {
         rb2D = GetComponent<Rigidbody2D>(); if (rb2D == null) Debug.LogError($"PlayerUnitController: Компонент 'rb2D' не найден!");
-        bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Компонент 'BodyLineRenderer' не найден!");
         legsLineRenderer = transform.Find("Legs").GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning("PlayerUnitController: Компонент 'LegsLineRenderer' не найден!");
+        bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Компонент 'BodyLineRenderer' не найден!");
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
         legsAudioSource = transform.Find("Legs").GetComponent<AudioSource>(); if (legsAudioSource == null) Debug.LogWarning($"PlayerUnitController: Компонент 'LegsAudioSource' не найден!");
     }
@@ -145,7 +145,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     void LateUpdate()
     {
         if (legsLineRenderer == null) return;
-        
+
         if (isPathSet && !isStopped && pathPoints.Count > 0 && currentPointIndex < pathPoints.Count)
         {
             int pointsToDraw = pathPoints.Count - currentPointIndex + 1;
@@ -185,7 +185,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
     void FixedUpdate()
     {
-        //To do: Необходимо будет продумать выбор скорости если будет механика перебежки
         if (isPathSet && !isStopped && currentPointIndex < pathPoints.Count)
         {
             Vector2 currentPoint = pathPoints[currentPointIndex];
@@ -194,9 +193,9 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
             if (rotateDirection == null && directionToPoint != Vector2.zero) //To do: Потом добавить проверку вижн системы
             {
-                float angleToPoint = Mathf.Atan2(directionToPoint.y, directionToPoint.x) * Mathf.Rad2Deg;
-                Quaternion pointRotation = Quaternion.Euler(0, 0, angleToPoint + 90f);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, pointRotation, 360f * Time.fixedDeltaTime); // 360f * коэф реакции
+                float angleToPoint = Mathf.Atan2(directionToPoint.y, directionToPoint.x) * Mathf.Rad2Deg + 90f;
+                float pointRotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleToPoint, 360f * Time.fixedDeltaTime); // 360f * коэф реакции
+                rb2D.MoveRotation(pointRotation);
             }
 
             if (Vector2.Distance(rb2D.position, currentPoint) < 0.1f)
@@ -222,11 +221,11 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
         if (rotateDirection is Vector2 rotateDir)
         {
-            float angleRotation = Mathf.Atan2(rotateDir.y, rotateDir.x) * Mathf.Rad2Deg;
-            Quaternion rotation = Quaternion.Euler(0, 0, angleRotation + 90f);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, rotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
+            float angleRotation = Mathf.Atan2(rotateDir.y, rotateDir.x) * Mathf.Rad2Deg + 90f;
+            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
+            rb2D.MoveRotation(rotation);
 
-            if (Quaternion.Angle(transform.rotation, rotation) < 1f) //To do: Потом добавить проверку вижн системы
+            if (Mathf.Abs(Mathf.DeltaAngle(rotation, angleRotation)) < 1f) //To do: Потом добавить проверку вижн системы
             {
                 rotateDirection = null;
                 if (isRotating == false && bodyLineRenderer != null)
