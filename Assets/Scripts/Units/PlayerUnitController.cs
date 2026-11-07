@@ -12,7 +12,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     [SerializeField] private float runningSpeed = 1.5f;
     [Tooltip("Скорость ходьбы")]
     [SerializeField] private float walkingSpeed = 1f;
-    private Rigidbody2D rb2D;
+    private Rigidbody2D rb2D; //To do: мб сделать рекваер компонент чтобы он по дефолту был
     private bool isStopped;
 
 
@@ -32,8 +32,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
 
     [Header("Настройки отображения:")]
-    private LineRenderer bodyLineRenderer;
     private LineRenderer legsLineRenderer;
+    private LineRenderer bodyLineRenderer;
+    private int lastPathPointsCount;
+    private int lastDrawnPointIndex;
     private bool hovered = false;
 
 
@@ -111,6 +113,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     public void OnSecondaryDragStarted(Vector2 pointerPosition)
     {
         isRotating = true;
+        if (bodyLineRenderer == null) return;
         bodyLineRenderer.positionCount = 2;
         bodyLineRenderer.SetPosition(0, transform.position);
         bodyLineRenderer.SetPosition(1, pointerPosition);
@@ -119,6 +122,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     public void OnSecondaryDragUpdated(Vector2 pointerPosition)
     {
         rotateDirection = pointerPosition - (Vector2)transform.position;
+        if (bodyLineRenderer == null) return;
         bodyLineRenderer.SetPosition(0, transform.position);
         bodyLineRenderer.SetPosition(1, pointerPosition);
     }
@@ -126,7 +130,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     public void OnSecondaryDragEnded()
     {
         isRotating = false;
-        if (rotateDirection == null)
+        if (rotateDirection == null && bodyLineRenderer != null)
         {
             bodyLineRenderer.positionCount = 0;
         }
@@ -140,16 +144,29 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
     void LateUpdate()
     {
+        if (legsLineRenderer == null) return;
+        
         if (isPathSet && !isStopped && pathPoints.Count > 0 && currentPointIndex < pathPoints.Count)
         {
             int pointsToDraw = pathPoints.Count - currentPointIndex + 1;
-            legsLineRenderer.positionCount = pointsToDraw;
-            legsLineRenderer.SetPosition(0, transform.position);
 
-            for (int i = 1; i < pointsToDraw; i++)
+            if (pointsToDraw != lastPathPointsCount || currentPointIndex != lastDrawnPointIndex)
             {
-                legsLineRenderer.SetPosition(i, pathPoints[currentPointIndex + i - 1]);
+                legsLineRenderer.positionCount = pointsToDraw;
+                for (int i = 1; i < pointsToDraw; i++)
+                {
+                    legsLineRenderer.SetPosition(i, pathPoints[currentPointIndex + i - 1]);
+                }
+                lastPathPointsCount = pointsToDraw;
+                lastDrawnPointIndex = currentPointIndex;
             }
+
+            legsLineRenderer.SetPosition(0, transform.position);
+        }
+        else if (lastPathPointsCount != 0)
+        {
+            lastPathPointsCount = 0;
+            lastDrawnPointIndex = 0;
         }
     }
 
@@ -175,7 +192,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
             Vector2 directionToPoint = (currentPoint - rb2D.position).normalized;
             rb2D.linearVelocity = directionToPoint * walkingSpeed;
 
-            // if (!isRotating && directionToPoint != Vector2.zero) //To do: Потом добавить проверку вижн системы
             if (rotateDirection == null && directionToPoint != Vector2.zero) //To do: Потом добавить проверку вижн системы
             {
                 float angleToPoint = Mathf.Atan2(directionToPoint.y, directionToPoint.x) * Mathf.Rad2Deg;
@@ -192,7 +208,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
                     rb2D.linearVelocity = Vector2.zero;
                     pathPoints.Clear();
                     currentPointIndex = 0;
-                    legsLineRenderer.positionCount = 0;
+                    if (legsLineRenderer != null)
+                    {
+                        legsLineRenderer.positionCount = 0;
+                    }
                 }
             }
         }
@@ -210,7 +229,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
             if (Quaternion.Angle(transform.rotation, rotation) < 1f) //To do: Потом добавить проверку вижн системы
             {
                 rotateDirection = null;
-                if (isRotating == false)
+                if (isRotating == false && bodyLineRenderer != null)
                 {
                     bodyLineRenderer.positionCount = 0;
                 }

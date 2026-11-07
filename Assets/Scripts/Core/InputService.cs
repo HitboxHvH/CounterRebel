@@ -38,8 +38,8 @@ public class InputService : MonoBehaviour
 
 
     void Update()
-    {   
-        if (Mouse.current != null)
+    {
+        if (Mouse.current != null && cam != null)
         {
             pointerPosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
             Collider2D unitHit = Physics2D.OverlapPoint(pointerPosition, playerUnitMask); //To do: Потом можно будет перейти на OverlapCircle для мобилок
@@ -168,7 +168,11 @@ public class InputService : MonoBehaviour
 
         if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
         {
-            if (grabWorldPoint == null) grabWorldPoint = pointerPosition;
+            if (grabWorldPoint == null)
+            {
+                grabWorldPoint = pointerPosition;
+            }
+            
             cameraController?.Pan(grabWorldPoint.Value - pointerPosition);
         }
         else
