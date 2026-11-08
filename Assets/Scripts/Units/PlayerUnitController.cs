@@ -34,6 +34,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     [Header("Настройки отображения:")]
     private LineRenderer legsLineRenderer;
     private LineRenderer bodyLineRenderer;
+    private Animator legsAnimator;
     private int lastPathPointsCount;
     private int lastDrawnPointIndex;
     private bool hovered = false;
@@ -50,11 +51,29 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
     void Start()
     {
-        rb2D = GetComponent<Rigidbody2D>(); if (rb2D == null) Debug.LogError($"PlayerUnitController: Компонент 'rb2D' не найден!");
-        legsLineRenderer = transform.Find("Legs").GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning("PlayerUnitController: Компонент 'LegsLineRenderer' не найден!");
-        bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Компонент 'BodyLineRenderer' не найден!");
+        rb2D = GetComponent<Rigidbody2D>(); if (rb2D == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'rb2D' не найден!");
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
-        legsAudioSource = transform.Find("Legs").GetComponent<AudioSource>(); if (legsAudioSource == null) Debug.LogWarning($"PlayerUnitController: Компонент 'LegsAudioSource' не найден!");
+        bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'BodyLineRenderer' не найден!");
+        
+        Transform legs = transform.Find("Legs");
+        if (legs == null)
+        {
+            Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'Legs' не найден!");
+        }
+        else
+        {
+            legsLineRenderer = legs.GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsLineRenderer' не найден!");
+            legsAnimator = legs.GetComponent<Animator>(); if (legsAnimator == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'LegsAnimator' не найден!"); 
+            legsAudioSource = legs.GetComponent<AudioSource>();
+            if (legsAudioSource == null)
+            {
+                Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsAudioSource' не найден!");
+            }
+            else
+            {
+                legsAudioSource.clip = walkingSound;
+            }
+        }
     }
 
 
@@ -144,6 +163,29 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
     void LateUpdate()
     {
+        UpdateMovementFeedback();
+        UpdatePathVisual();
+    }
+
+    private void UpdateMovementFeedback()
+    {
+        if (legsAudioSource == null || legsAnimator == null) return;
+
+        bool isMoving = rb2D.linearVelocity.magnitude > 0.1f;
+        legsAnimator.SetBool("IsWalking", isMoving);
+
+        if (isMoving && !legsAudioSource.isPlaying)
+        {
+            legsAudioSource.Play();
+        }
+        else if (!isMoving && legsAudioSource.isPlaying)
+        {
+            legsAudioSource.Stop();
+        }
+    }
+
+    private void UpdatePathVisual()
+    {
         if (legsLineRenderer == null) return;
 
         if (isPathSet && !isStopped && pathPoints.Count > 0 && currentPointIndex < pathPoints.Count)
@@ -175,11 +217,13 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     {
         isStopped = true;
         rb2D.linearVelocity = Vector2.zero;
+        //To do: Здесь напрямую вызывать метод отрисовки индикатора
     }
 
     private void ResumeMovement()
     {
         isStopped = false;
+        //To do: Здесь напрямую вызывать метод отрисовки индикатора
     }
     
 
