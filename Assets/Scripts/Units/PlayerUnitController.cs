@@ -192,7 +192,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
         {
             int pointsToDraw = pathPoints.Count - currentPointIndex + 1;
 
-            if (pointsToDraw != lastPathPointsCount || currentPointIndex != lastDrawnPointIndex)
+            if (pointsToDraw != lastPathPointsCount || currentPointIndex != lastDrawnPointIndex || legsLineRenderer.positionCount != pointsToDraw)
             {
                 legsLineRenderer.positionCount = pointsToDraw;
                 for (int i = 1; i < pointsToDraw; i++)
@@ -204,11 +204,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
             }
 
             legsLineRenderer.SetPosition(0, transform.position);
-        }
-        else if (lastPathPointsCount != 0)
-        {
-            lastPathPointsCount = 0;
-            lastDrawnPointIndex = 0;
         }
     }
 

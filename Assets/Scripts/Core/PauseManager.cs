@@ -37,7 +37,7 @@ public class PauseManager : MonoBehaviour
     {
         isPaused = true;
         Time.timeScale = 0f;
-        //To do: Тут добавить выключение звука в сцене
+        AudioListener.pause = true;
         pauseIndicator?.ShowPaused();
         Debug.Log($"PauseManager: Игра стоит на паузе timeScale:{Time.timeScale}.");
     }
@@ -46,7 +46,7 @@ public class PauseManager : MonoBehaviour
     {
         isPaused = false;
         Time.timeScale = 1f;
-        //To do: Тут добавить включение звука в сцене
+        AudioListener.pause = false;
         pauseIndicator?.ShowPlaying();
         Debug.Log($"PauseManager: Игра продолжается timeScale:{Time.timeScale}.");
     }
