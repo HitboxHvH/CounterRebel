@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine.Animations;
 using UnityEngine;
 
 public class PlayerUnitController : MonoBehaviour, IUnitControllable
@@ -35,9 +36,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     private LineRenderer legsLineRenderer;
     private LineRenderer bodyLineRenderer;
     private Animator legsAnimator;
+    private SpriteRenderer hoverRenderer;
+    private RotationConstraint hoverConstraint;
     private int lastPathPointsCount;
     private int lastDrawnPointIndex;
-    private bool hovered = false;
 
 
     [Header("Настройки звука:")]
@@ -74,14 +76,25 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
                 legsAudioSource.clip = walkingSound;
             }
         }
+
+        Transform hoverIndicator = transform.Find("HoverIndicator");
+        if (hoverIndicator == null)
+        {
+            Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'HoverIndicator' не найден!");
+        }
+        else
+        {
+            hoverRenderer = hoverIndicator.GetComponent<SpriteRenderer>(); if (hoverRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'hoverRenderer' не найден!");
+            hoverConstraint = hoverIndicator.GetComponent<RotationConstraint>(); if (hoverConstraint == null) Debug.LogWarning($"PlayerUnitController: Обьект {name},  компонент 'hoverConstraint' не найден!");
+        }
     }
 
 
-    public void SetHovered(bool value)
+    public void SetHovered(bool hovered)
     {   
-        //To do: Насколько помню Hover именно как Game OBJ но он не должен поворачиваться 
-        hovered = value;
-        Debug.Log($"{name}/{hovered}: {(value ? "на меня навели" : "с меня отвели")}");
+        if (hoverRenderer == null || hoverConstraint == null) return;
+        hoverRenderer.enabled = hovered;
+        hoverConstraint.enabled = hovered;
     }
 
 

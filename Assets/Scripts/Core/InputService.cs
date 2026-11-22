@@ -46,9 +46,9 @@ public class InputService : MonoBehaviour
             IUnitControllable newHoveredUnit = null;
             if (unitHit != null) unitHit.TryGetComponent(out newHoveredUnit);
 
-            HandleHover(newHoveredUnit);
             HandlePrimaryAction(newHoveredUnit);
             HandleSecondaryAction(newHoveredUnit);
+            HandleHover(newHoveredUnit);
             HandleCamera();
         }
         
@@ -61,15 +61,33 @@ public class InputService : MonoBehaviour
 
     private void HandleHover(IUnitControllable newHoveredUnit)
     {
-        if (hoveredUnit != null && newHoveredUnit != hoveredUnit)
+        IUnitControllable desiredHover;
+
+        if (primaryDraggedUnit != null)
         {
-            hoveredUnit.SetHovered(false);
-            hoveredUnit = null;
+            desiredHover = primaryDraggedUnit;
+        }
+        else if (secondaryDraggedUnit != null)
+        {
+            desiredHover = secondaryDraggedUnit;
+        }
+        else
+        {
+            desiredHover = newHoveredUnit;   
         }
 
-        if (primaryDraggedUnit == null && secondaryDraggedUnit == null && newHoveredUnit != null && newHoveredUnit != hoveredUnit)
+
+        if (hoveredUnit == desiredHover) return;
+
+        if (hoveredUnit != null)
         {
-            hoveredUnit = newHoveredUnit;
+            hoveredUnit.SetHovered(false);   
+        }
+
+        hoveredUnit = desiredHover;
+
+        if (hoveredUnit != null)
+        {
             hoveredUnit.SetHovered(true);
         }
     }
