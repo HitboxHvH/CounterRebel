@@ -11,10 +11,10 @@ TagManager:
   - BackGround
   - Water
   - UI
-  - UnitPlayer
-  - Wall
+  - PlayerUnit
+  - EnemyUnit
   - Obstacle
-  - 
+  - Wall
   - 
   - 
   - 

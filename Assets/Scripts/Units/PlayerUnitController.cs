@@ -27,7 +27,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     private List<Vector2> pathPoints = new List<Vector2>();
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
-    private Vector2? rotateDirection;
+    private Vector2? rotateDirection; //To do: Стоит сделать публичный метод SetRotating для возможности задать поворот из вне
     private bool isPathSet;
     private bool isRotating;
 
