@@ -9,6 +9,7 @@ public class PlayerUnitHealth : MonoBehaviour, IDamageable
     private int currentHealth;
     private int maxHealth = 100;
     private bool isDead;
+    public bool IsAlive => !isDead;
 
 
     private Animator animator;

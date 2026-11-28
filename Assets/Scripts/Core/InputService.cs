@@ -33,7 +33,7 @@ public class InputService : MonoBehaviour
     void Start()
     {
         cam = Camera.main; if (cam == null) Debug.LogError($"InputService: Компонент 'cam' не найден!");
-        playerUnitMask = LayerMask.GetMask("UnitPlayer"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
+        playerUnitMask = LayerMask.GetMask("PlayerUnit"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
     }
 
 
