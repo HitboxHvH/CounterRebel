@@ -29,7 +29,6 @@ public class InputService : MonoBehaviour
     private IDamageable secondaryPressedDamageable;
     private IUnitControllable secondaryDraggedUnit;
     private float dragThreshold = 0.1f;
-    private Vector2? grabWorldPoint; //To do: В идеал потом вынести в CameraController
 
 
 
@@ -224,24 +223,19 @@ public class InputService : MonoBehaviour
 
     private void HandleCamera()
     {
+        if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
+        {
+            cameraController?.Pan(pointerPosition);
+        }
+        else
+        {
+            cameraController?.StopPan();
+        }
+
         float rawScroll = Mouse.current.scroll.ReadValue().y;
         if (Mathf.Abs(rawScroll) > 0.01f)
         {
             cameraController?.Zoom(Mathf.Sign(rawScroll));
-        }
-
-        if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
-        {
-            if (grabWorldPoint == null)
-            {
-                grabWorldPoint = pointerPosition;
-            }
-            
-            cameraController?.Pan(grabWorldPoint.Value - pointerPosition);
-        }
-        else
-        {
-            grabWorldPoint = null;
         }
     }
 

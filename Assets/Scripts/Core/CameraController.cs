@@ -4,12 +4,14 @@ public class CameraController : MonoBehaviour
 {
     /*CameraController:
     Контроллер отвечает за управление камерой
-    Возможные действия: Приближение/отдаление(Zoom), передвижение(Pan)
+    Возможные действия: Приближение/отдаление(Zoom), передвижение(Pan), остоновить передвижение(StopPan)
     */
 
     private float zoomSpeed = 0.5f;
     private float minZoom = 3f;
     private float maxZoom = 10f;
+    private Vector2? grabWorldPoint;
+    private bool isPanning;
     private Camera cam;
 
 
@@ -22,13 +24,21 @@ public class CameraController : MonoBehaviour
 
     public void Zoom(float amount)
     {
-        if (cam == null) return;
+        if (cam == null || isPanning) return;
         cam.orthographicSize = Mathf.Clamp(cam.orthographicSize - amount * zoomSpeed, minZoom, maxZoom);
     }
 
-    public void Pan(Vector2 offset)
+    public void Pan(Vector2 currentPointerWorldPoint)
+    {   
+        isPanning = true;
+        if (grabWorldPoint == null) grabWorldPoint = currentPointerWorldPoint;
+        transform.position += (Vector3)(grabWorldPoint.Value - currentPointerWorldPoint);
+    }
+
+    public void StopPan()
     {
-        if (cam == null) return;
-        transform.position += (Vector3)offset;
+        if (grabWorldPoint == null) return;
+        isPanning = false;
+        grabWorldPoint = null;
     }
 }
