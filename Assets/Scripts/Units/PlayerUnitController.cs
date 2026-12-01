@@ -36,10 +36,12 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     private LineRenderer legsLineRenderer;
     private LineRenderer bodyLineRenderer;
     private Animator legsAnimator;
+    private SpriteRenderer stopRenderer;
     private SpriteRenderer hoverRenderer;
-    private RotationConstraint hoverConstraint;
+    private RotationConstraint constraint;
     private int lastPathPointsCount;
     private int lastDrawnPointIndex;
+    private bool isHovered;
 
 
     [Header("Настройки звука:")]
@@ -57,16 +59,16 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
         bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'BodyLineRenderer' не найден!");
         
-        Transform legs = transform.Find("Legs");
-        if (legs == null)
+        Transform legsTransform = transform.Find("Legs");
+        if (legsTransform == null)
         {
             Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'Legs' не найден!");
         }
         else
         {
-            legsLineRenderer = legs.GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsLineRenderer' не найден!");
-            legsAnimator = legs.GetComponent<Animator>(); if (legsAnimator == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'LegsAnimator' не найден!"); 
-            legsAudioSource = legs.GetComponent<AudioSource>();
+            legsLineRenderer = legsTransform.GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsLineRenderer' не найден!");
+            legsAnimator = legsTransform.GetComponent<Animator>(); if (legsAnimator == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'LegsAnimator' не найден!"); 
+            legsAudioSource = legsTransform.GetComponent<AudioSource>();
             if (legsAudioSource == null)
             {
                 Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsAudioSource' не найден!");
@@ -77,24 +79,17 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
             }
         }
 
-        Transform hoverIndicator = transform.Find("HoverIndicator");
-        if (hoverIndicator == null)
+        Transform constraintTransform = transform.Find("RotationConstraint");
+        if (constraintTransform == null)
         {
-            Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'HoverIndicator' не найден!");
+            Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'RotationConstraint' не найден!");
         }
         else
-        {
-            hoverRenderer = hoverIndicator.GetComponent<SpriteRenderer>(); if (hoverRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'hoverRenderer' не найден!");
-            hoverConstraint = hoverIndicator.GetComponent<RotationConstraint>(); if (hoverConstraint == null) Debug.LogWarning($"PlayerUnitController: Обьект {name},  компонент 'hoverConstraint' не найден!");
+        {   
+            hoverRenderer = constraintTransform.Find("HoverIndicator").GetComponent<SpriteRenderer>(); if (hoverRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'hoverRenderer' не найден!");
+            stopRenderer = constraintTransform.Find("StopIndicator").GetComponent<SpriteRenderer>(); if (stopRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'stopRenderer' не найден!");
+            constraint = constraintTransform.GetComponent<RotationConstraint>(); if (constraint == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'constraint' не найден!");
         }
-    }
-
-
-    public void SetHovered(bool hovered)
-    {   
-        if (hoverRenderer == null || hoverConstraint == null) return;
-        hoverRenderer.enabled = hovered;
-        hoverConstraint.enabled = hovered;
     }
 
 
@@ -174,6 +169,23 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     }
 
 
+    public void ShowHover()
+    {   
+        isHovered = true;
+        if (hoverRenderer == null || constraint == null) return;
+        hoverRenderer.enabled = true;
+        ConstraintUpdate();
+    }
+
+    public void HideHover()
+    {   
+        isHovered = false;
+        if (hoverRenderer == null || constraint == null) return;
+        hoverRenderer.enabled = false;
+        ConstraintUpdate();
+    }
+
+
     void LateUpdate()
     {
         UpdateMovementFeedback();
@@ -225,13 +237,48 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     {
         isStopped = true;
         rb2D.linearVelocity = Vector2.zero;
-        //To do: Здесь напрямую вызывать метод отрисовки индикатора
+        ToggleStopIndicator();
     }
 
     private void ResumeMovement()
+    { 
+        isStopped = false;
+        ToggleStopIndicator();
+    }
+
+    private void ToggleStopIndicator()
+    {   
+        if (stopRenderer == null || constraint == null) return;
+        stopRenderer.enabled = isStopped;
+        ConstraintUpdate();
+    }
+
+    private void ConstraintUpdate()
+    {
+        constraint.enabled = isHovered || isStopped;
+    }
+
+
+    //To do: Вынести ClearPathPoints() и DisableComponents() в интерфейс чтобы компонент здоровья мог вызывать эти методы при смерти
+    public void ClearPathPoints()
     {
         isStopped = false;
-        //To do: Здесь напрямую вызывать метод отрисовки индикатора
+        isPathSet = false;
+        isRotating = false;
+        pathPoints.Clear();
+        rotateDirection = null;
+        if (legsLineRenderer != null) legsLineRenderer.positionCount = 0;
+        if (bodyLineRenderer != null) bodyLineRenderer.positionCount = 0;
+        ToggleStopIndicator();
+    }
+
+    public void DisableComponents()
+    {   
+        //To do: необходимо доработать
+        GetComponent<Collider2D>().enabled = false;
+        rb2D.simulated = false;
+        GetComponent<SpriteRenderer>().sortingOrder = 1;
+        legsAudioSource.enabled = false;
     }
     
 

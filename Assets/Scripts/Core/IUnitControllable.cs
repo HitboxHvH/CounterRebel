@@ -6,8 +6,6 @@ public interface IUnitControllable
     Интерфейс контракт дает возможность передавать команды ввода без прямого доступа.
     */
 
-    void SetHovered(bool value);
-    
     void OnPrimaryDragStarted();
     void OnPrimaryDragUpdated(Vector2 pointerPosition);
     void OnPrimaryDragEnded();
@@ -17,4 +15,7 @@ public interface IUnitControllable
     void OnSecondaryDragUpdated(Vector2 pointerPosition);
     void OnSecondaryDragEnded();
     void OnSecondaryClicked();
+
+    void ShowHover();
+    void HideHover();
 }

@@ -195,14 +195,14 @@ public class InputService : MonoBehaviour
 
         if (hoveredUnit != null)
         {
-            hoveredUnit.SetHovered(false);   
+            hoveredUnit.HideHover();
         }
 
         hoveredUnit = desiredHover;
 
         if (hoveredUnit != null)
         {
-            hoveredUnit.SetHovered(true);
+            hoveredUnit.ShowHover();
         }
     }
 
