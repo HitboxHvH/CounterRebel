@@ -19,14 +19,11 @@ public class InputService : MonoBehaviour
     private Vector2 pointerPosition;
     private LayerMask playerUnitMask;
     private IUnitControllable hoveredUnit;
-    //To do: Позже можно обращаться не в IDamageable а напрямую получать isAlive и конвертировать в IsControllable(bool) внутри  IUnitControllable но это вариант не очень
     private Vector2 primaryPressPosition;
     private IUnitControllable primaryPressedUnit;
-    private IDamageable primaryPressedDamageable;
     private IUnitControllable primaryDraggedUnit;
     private Vector2 secondaryPressPosition;
     private IUnitControllable secondaryPressedUnit;
-    private IDamageable secondaryPressedDamageable;
     private IUnitControllable secondaryDraggedUnit;
     private float dragThreshold = 0.1f;
 
@@ -46,20 +43,18 @@ public class InputService : MonoBehaviour
             pointerPosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
             Collider2D unitHit = Physics2D.OverlapPoint(pointerPosition, playerUnitMask); //To do: Потом можно будет перейти на OverlapCircle для мобилок
             IUnitControllable newHoveredUnit = null;
-            IDamageable newHoveredDamageable = null;
+            
             if (unitHit != null)
             {
                 unitHit.TryGetComponent(out newHoveredUnit);
-                unitHit.TryGetComponent(out newHoveredDamageable);
-                if (!newHoveredDamageable.IsAlive)
+                if (newHoveredUnit == null || !newHoveredUnit.IsControllable)
                 {
                     newHoveredUnit = null;
-                    newHoveredDamageable = null;
                 }
             }
 
-            HandlePrimaryAction(newHoveredUnit, newHoveredDamageable);
-            HandleSecondaryAction(newHoveredUnit, newHoveredDamageable);
+            HandlePrimaryAction(newHoveredUnit);
+            HandleSecondaryAction(newHoveredUnit);
             HandleHover(newHoveredUnit);
             HandleCamera();
         }
@@ -71,20 +66,19 @@ public class InputService : MonoBehaviour
     }
 
 
-    private void HandlePrimaryAction(IUnitControllable newHoveredUnit, IDamageable newHoveredDamageable)
+    private void HandlePrimaryAction(IUnitControllable newHoveredUnit)
     {
         if (secondaryDraggedUnit != null) return;
 
-        if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null && newHoveredDamageable != null)
+        if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
         {
             primaryPressPosition = pointerPosition;
             primaryPressedUnit = newHoveredUnit;
-            primaryPressedDamageable = newHoveredDamageable;
         }
 
         if (Mouse.current.leftButton.isPressed && primaryPressedUnit != null)
         {
-            if (primaryPressedDamageable.IsAlive)
+            if (primaryPressedUnit.IsControllable)
             {
                 if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
                 {
@@ -106,7 +100,7 @@ public class InputService : MonoBehaviour
 
         if (Mouse.current.leftButton.wasReleasedThisFrame && primaryPressedUnit != null)
         {   
-            if (primaryPressedDamageable.IsAlive)
+            if (primaryPressedUnit.IsControllable)
             {
                 if (primaryDraggedUnit != null)
                 {
@@ -122,20 +116,19 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandleSecondaryAction(IUnitControllable newHoveredUnit, IDamageable newHoveredDamageable)
+    private void HandleSecondaryAction(IUnitControllable newHoveredUnit)
     {
         if (primaryDraggedUnit != null) return;
 
-        if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit != null && newHoveredDamageable != null)
+        if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit != null)
         {   
             secondaryPressPosition = pointerPosition;
             secondaryPressedUnit = newHoveredUnit;
-            secondaryPressedDamageable = newHoveredDamageable;
         }
 
         if (Mouse.current.rightButton.isPressed && secondaryPressedUnit != null)
         {   
-            if (secondaryPressedDamageable.IsAlive)
+            if (secondaryPressedUnit.IsControllable)
             {
                 if (secondaryDraggedUnit == null && Vector2.Distance(pointerPosition, secondaryPressPosition) > dragThreshold)
                 {
@@ -157,7 +150,7 @@ public class InputService : MonoBehaviour
 
         if (Mouse.current.rightButton.wasReleasedThisFrame && secondaryPressedUnit != null)
         {   
-            if (secondaryPressedDamageable.IsAlive)
+            if (secondaryPressedUnit.IsControllable)
             {
                 if (secondaryDraggedUnit != null)
                 {
@@ -209,14 +202,12 @@ public class InputService : MonoBehaviour
     private void ClearPrimary()
     {
         primaryPressedUnit = null;
-        primaryPressedDamageable = null;
         primaryDraggedUnit = null;
     }
 
     private void ClearSecondary()
     {
         secondaryPressedUnit = null;
-        secondaryPressedDamageable = null;
         secondaryDraggedUnit = null;
     }
 

@@ -6,6 +6,8 @@ public interface IUnitControllable
     Интерфейс контракт дает возможность передавать команды ввода без прямого доступа.
     */
 
+    bool IsControllable {get;}
+
     void OnPrimaryDragStarted();
     void OnPrimaryDragUpdated(Vector2 pointerPosition);
     void OnPrimaryDragEnded();

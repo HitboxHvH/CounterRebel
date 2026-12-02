@@ -28,8 +28,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
     private Vector2? rotateDirection; //To do: Стоит сделать публичный метод SetRotating для возможности задать поворот из вне
+    private IDamageable health;
     private bool isPathSet;
     private bool isRotating;
+    public bool IsControllable => health != null && health.IsAlive;
 
 
     [Header("Настройки отображения:")]
@@ -53,12 +55,12 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
 
 
-    void Start()
+    void Awake()
     {
         rb2D = GetComponent<Rigidbody2D>(); if (rb2D == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'rb2D' не найден!");
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
         bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'BodyLineRenderer' не найден!");
-        
+
         Transform legsTransform = transform.Find("Legs");
         if (legsTransform == null)
         {
@@ -78,6 +80,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
                 legsAudioSource.clip = walkingSound;
             }
         }
+
+        health = GetComponent<IDamageable>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
 
         Transform constraintTransform = transform.Find("RotationConstraint");
         if (constraintTransform == null)
