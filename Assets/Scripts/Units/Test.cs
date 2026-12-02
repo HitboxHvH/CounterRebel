@@ -30,7 +30,7 @@ public class SpikeTrap : MonoBehaviour
         if (((1 << other.gameObject.layer) & targetMask) == 0) return;
         if (Time.time < nextDamageTime) return;
 
-        if (other.TryGetComponent(out IDamageable damageable) && damageable.IsAlive)
+        if (other.TryGetComponent(out IDamageable damageable))
         {
             damageable.TakeDamage(damage, transform.position);
             nextDamageTime = Time.time + damageInterval;

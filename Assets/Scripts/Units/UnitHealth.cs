@@ -1,9 +1,9 @@
 using UnityEngine;
 
-public class EnemyUnitHealth : MonoBehaviour, IDamageable
-{
-    /*EnemyUnitHealth:
-    
+public class UnitHealth : MonoBehaviour, IHealth, IDamageable
+{   
+    /*PlayerUnitHealth:
+
     */
 
     private int currentHealth;
@@ -27,13 +27,15 @@ public class EnemyUnitHealth : MonoBehaviour, IDamageable
     void Start()
     {
         currentHealth = maxHealth;
-        animator = GetComponent<Animator>(); if (animator == null) Debug.LogWarning($"EnemyUnitHealth: Обьект {name}, компонент 'Animator' не найден!");
-        audioSource = GetComponent<AudioSource>(); if (audioSource == null) Debug.LogWarning($"EnemyUnitHealth: Обьект {name}, компонент 'AudioSource' не найден!");
+        animator = GetComponent<Animator>(); if (animator == null) Debug.LogWarning($"PlayerUnitHealth: Обьект {name}, компонент 'Animator' не найден!");
+        audioSource = GetComponent<AudioSource>(); if (audioSource == null) Debug.LogWarning($"PlayerUnitHealth: Обьект {name}, компонент 'AudioSource' не найден!");
     }
 
 
     public void TakeDamage(int damage, Vector2 attackerPosition)
     {
+        //To do: При попадании пули в ближний круг восприятия юнит игрока поворачивается в сторону противника и при получении урона тоже
+        
         if (isDead == true) return;
 
         currentHealth -= damage;

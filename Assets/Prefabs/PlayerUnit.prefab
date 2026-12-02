@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8414965714628936277}
   - component: {fileID: 6719387156308562025}
-  - component: {fileID: 6602662980544029172}
   - component: {fileID: 5447072969880518210}
   m_Layer: 0
   m_Name: HoverIndicator
@@ -93,26 +92,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!1818360609 &6602662980544029172
-RotationConstraint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 89685789903921476}
-  m_Enabled: 0
-  serializedVersion: 2
-  m_Weight: 1
-  m_RotationAtRest: {x: 0, y: 0, z: 0}
-  m_RotationOffset: {x: 0, y: 0, z: 0}
-  m_AffectRotationX: 1
-  m_AffectRotationY: 1
-  m_AffectRotationZ: 1
-  m_Active: 1
-  m_IsLocked: 1
-  m_Sources:
-  - sourceTransform: {fileID: 0}
-    weight: 1
 --- !u!95 &5447072969880518210
 Animator:
   serializedVersion: 7
@@ -589,6 +568,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8488775148938556303}
+  - component: {fileID: 1291462447443365162}
   m_Layer: 6
   m_Name: RotationConstraint
   m_TagString: Untagged
@@ -613,6 +593,26 @@ Transform:
   - {fileID: 2350767447917150526}
   m_Father: {fileID: 5752210598953231310}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1818360609 &1291462447443365162
+RotationConstraint:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7477698881609272564}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Weight: 1
+  m_RotationAtRest: {x: 0, y: 0, z: 0}
+  m_RotationOffset: {x: 0, y: 0, z: 0}
+  m_AffectRotationX: 1
+  m_AffectRotationY: 1
+  m_AffectRotationZ: 1
+  m_Active: 0
+  m_IsLocked: 0
+  m_Sources:
+  - sourceTransform: {fileID: 0}
+    weight: 1
 --- !u!1 &7878954763515846428
 GameObject:
   m_ObjectHideFlags: 0

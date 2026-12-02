@@ -28,7 +28,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
     private Vector2? rotateDirection; //To do: Стоит сделать публичный метод SetRotating для возможности задать поворот из вне
-    private IDamageable health;
+    private IHealth health;
     private bool isPathSet;
     private bool isRotating;
     public bool IsControllable => health != null && health.IsAlive;
@@ -81,7 +81,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
             }
         }
 
-        health = GetComponent<IDamageable>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
+        health = GetComponent<IHealth>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
 
         Transform constraintTransform = transform.Find("RotationConstraint");
         if (constraintTransform == null)

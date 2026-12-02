@@ -10,7 +10,7 @@ public class UnitVision : MonoBehaviour
     в которой он может почуствовать противника со спины.
     - После идет FOV который имеет меньший приоритет в сравнении с радиусом восприятия, 
     но это уже полноценный обзор со всеми вытекающими
-    - Липкость цели (Гистезис):
+    - Липкость цели (Гистерезис):
     боец не дергается при смене целей, переключение на новую цель из FOV происходит только если она стала ближе как минимум в 2 раза.
     Это предотвращает бесконечное переключение между врагами на границе дистанции.
     - Валидация цели (IsTargetValid):
@@ -35,7 +35,7 @@ public class UnitVision : MonoBehaviour
     private ContactFilter2D targetFilter;
     private LayerMask wallLayer;
     private Transform currentTarget;
-    private IDamageable currentTargetHealth;
+    private IHealth currentTargetHealth;
     public Transform target => currentTarget;
 
     
@@ -90,7 +90,7 @@ public class UnitVision : MonoBehaviour
     private void SetTarget(Transform newTarget)
     {
         currentTarget = newTarget;
-        currentTargetHealth = newTarget != null && newTarget.TryGetComponent<IDamageable>(out var damageable) ? damageable : null;
+        currentTargetHealth = newTarget != null && newTarget.TryGetComponent<IHealth>(out var iAlive) ? iAlive : null;
     }
 
 
@@ -143,7 +143,7 @@ public class UnitVision : MonoBehaviour
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hitCollider = buffer[i];
-            if (!hitCollider.TryGetComponent<IDamageable>(out var damageable) || !damageable.IsAlive) continue;
+            if (!hitCollider.TryGetComponent<IHealth>(out var iAlive) || !iAlive.IsAlive) continue;
             Vector2 directionToTarget = (hitCollider.transform.position - transform.position).normalized;
             float distanceToTarget = Vector2.Distance(transform.position, hitCollider.transform.position);
             if (checkFov && Vector2.Angle(-transform.up, directionToTarget) > fieldOfView / 2) continue;
