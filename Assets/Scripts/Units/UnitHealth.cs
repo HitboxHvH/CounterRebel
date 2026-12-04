@@ -13,6 +13,7 @@ public class UnitHealth : MonoBehaviour, IHealth, IDamageable
 
 
     private Animator animator;
+    private IDeathCleanup deathCleanup; //Test new code
 
 
     [Header("Настройки звука")]
@@ -28,6 +29,7 @@ public class UnitHealth : MonoBehaviour, IHealth, IDamageable
     {
         currentHealth = maxHealth;
         animator = GetComponent<Animator>(); if (animator == null) Debug.LogWarning($"PlayerUnitHealth: Обьект {name}, компонент 'Animator' не найден!");
+        deathCleanup = GetComponent<IDeathCleanup>(); if (deathCleanup == null) Debug.LogWarning($"PlayerUnitHealth: Обьект {name}, компонент 'deathCleanup' не найден!");
         audioSource = GetComponent<AudioSource>(); if (audioSource == null) Debug.LogWarning($"PlayerUnitHealth: Обьект {name}, компонент 'AudioSource' не найден!");
     }
 
@@ -51,9 +53,8 @@ public class UnitHealth : MonoBehaviour, IHealth, IDamageable
     {
         isDead = true;
         currentHealth = 0;
-        GetComponent<Collider2D>().enabled = false;
-        GetComponent<Rigidbody2D>().simulated = false;
-        GetComponent<SpriteRenderer>().sortingOrder = 1;
+        deathCleanup?.ClearPathPoints();
+        deathCleanup?.DisableComponents();
         audioSource?.PlayOneShot(deathSound);
         animator?.SetBool("IsDead", true);
     }

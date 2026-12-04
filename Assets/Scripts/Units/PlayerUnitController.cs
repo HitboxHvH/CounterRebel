@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine.Animations;
 using UnityEngine;
 
-public class PlayerUnitController : MonoBehaviour, IUnitControllable
+[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(BoxCollider2D))]
+public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathCleanup, IPathClearable
 {   
     /*PlayerUnitController:
     
@@ -13,7 +15,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     [SerializeField] private float runningSpeed = 1.5f;
     [Tooltip("Скорость ходьбы")]
     [SerializeField] private float walkingSpeed = 1f;
-    private Rigidbody2D rb2D; //To do: мб сделать рекваер компонент чтобы он по дефолту был
+    private Rigidbody2D rb2D;
     private bool isStopped;
 
 
@@ -57,7 +59,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
 
     void Awake()
     {
-        rb2D = GetComponent<Rigidbody2D>(); if (rb2D == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'rb2D' не найден!");
+        rb2D = GetComponent<Rigidbody2D>();
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
         bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'BodyLineRenderer' не найден!");
 
@@ -263,7 +265,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     }
 
 
-    //To do: Вынести ClearPathPoints() и DisableComponents() в интерфейс чтобы компонент здоровья мог вызывать эти методы при смерти
     public void ClearPathPoints()
     {
         isStopped = false;
@@ -277,12 +278,13 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable
     }
 
     public void DisableComponents()
-    {   
-        //To do: необходимо доработать
+    {
         GetComponent<Collider2D>().enabled = false;
         rb2D.simulated = false;
-        GetComponent<SpriteRenderer>().sortingOrder = 1;
-        legsAudioSource.enabled = false;
+        foreach (Transform child in transform) child.gameObject.SetActive(false);
+        if (TryGetComponent(out SpriteRenderer spriteRenderer)) spriteRenderer.sortingOrder = 1;
+        if (legsAudioSource != null) legsAudioSource.enabled = false;
+        enabled = false;
     }
     
 
