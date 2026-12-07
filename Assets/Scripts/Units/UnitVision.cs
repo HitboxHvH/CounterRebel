@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public class UnitVision : MonoBehaviour
-{   
+{
     /*UnitVision:
     модуль обнаружения целей для юнитов игрока/противника.
     Основные механики:
@@ -16,6 +16,11 @@ public class UnitVision : MonoBehaviour
     - Валидация цели (IsTargetValid):
     Проверяет, что цель: жива, видна (стены не блокируют), в зоне досягаемости.
     Проверка выполняется каждый кадр (мгновеный сброс мертвой цели)
+    */
+
+    /*To do:
+    Необходимо сделать лайнрендер который будет показывать что путь преградил союзный юнит,
+    эта механика должна находиться в Vision а не в Weapon.
     */
 
     [Header("Настройки:")]
@@ -34,13 +39,12 @@ public class UnitVision : MonoBehaviour
     private Collider2D[] perceptionBuffer = new Collider2D[10];
     private ContactFilter2D targetFilter;
     private LayerMask wallLayer;
-    private Transform currentTarget;
     private IHealth currentTargetHealth;
-    public Transform target => currentTarget;
+    public Transform CurrentTarget {get;private set;}
 
     
 
-    void Start()
+    void Awake()
     {
         targetFilter.SetLayerMask(targetMask);
         wallLayer = LayerMask.GetMask("Wall");
@@ -49,7 +53,7 @@ public class UnitVision : MonoBehaviour
 
     void Update()
     {
-        if (currentTarget != null && IsTargetValid(currentTarget) == false)
+        if (CurrentTarget != null && IsTargetValid(CurrentTarget) == false)
         {
             SetTarget(null);
         }
@@ -67,13 +71,13 @@ public class UnitVision : MonoBehaviour
             Transform fovTarget = ScanFieldOfView();
             if (fovTarget != null)
             {
-                if (currentTarget == null)
+                if (CurrentTarget == null)
                 {
                     SetTarget(fovTarget);
                 }
                 else
                 {
-                    float distanceToCurrentTarget = Vector2.Distance(transform.position, currentTarget.position); 
+                    float distanceToCurrentTarget = Vector2.Distance(transform.position, CurrentTarget.position); 
                     float distanceToFovTarget = Vector2.Distance(transform.position, fovTarget.position);
 
                     if (distanceToFovTarget < distanceToCurrentTarget / 2)
@@ -89,7 +93,7 @@ public class UnitVision : MonoBehaviour
 
     private void SetTarget(Transform newTarget)
     {
-        currentTarget = newTarget;
+        CurrentTarget = newTarget;
         currentTargetHealth = newTarget != null && newTarget.TryGetComponent<IHealth>(out var iAlive) ? iAlive : null;
     }
 
@@ -102,7 +106,7 @@ public class UnitVision : MonoBehaviour
     {
         if (target == null) return false;
 
-        if (target == currentTarget && currentTargetHealth != null && !currentTargetHealth.IsAlive) return false;
+        if (target == CurrentTarget && currentTargetHealth != null && !currentTargetHealth.IsAlive) return false;
         Vector2 directionToTarget = (target.position - transform.position).normalized;
         float distanceToTarget = Vector2.Distance(transform.position, target.position);
         bool inPerceptionCircle = distanceToTarget <= perceptionRadius;

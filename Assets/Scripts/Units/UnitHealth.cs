@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class UnitHealth : MonoBehaviour, IHealth, IDamageable
 {   
-    /*PlayerUnitHealth:
+    /*UnitHealth:
 
     */
 
@@ -13,7 +13,7 @@ public class UnitHealth : MonoBehaviour, IHealth, IDamageable
 
 
     private Animator animator;
-    private IDeathCleanup deathCleanup; //Test new code
+    private IDeathCleanup deathCleanup;
 
 
     [Header("Настройки звука")]

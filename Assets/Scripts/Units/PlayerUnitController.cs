@@ -10,6 +10,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     
     */
 
+    /*To do:
+    Необходимо разделить скрипт на визуальную часть и логическую часть
+    */
+
     [Header("Настройки передвижения:")]
     [Tooltip("Скорость бега")]
     [SerializeField] private float runningSpeed = 1.5f;

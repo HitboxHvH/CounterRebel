@@ -9,7 +9,7 @@ public class PauseManager : MonoBehaviour
     [Header("Ссылки:")]
     [Tooltip("Ссылка на индикатор")]
     [SerializeField] private PauseIndicator pauseIndicator;
-    private bool isPaused = false;
+    public bool IsPaused { get; private set; }
 
 
 
@@ -22,7 +22,7 @@ public class PauseManager : MonoBehaviour
 
     public void TogglePause()
     {
-        if (isPaused == true) 
+        if (IsPaused == true) 
         {
             PauseOff();
         }
@@ -35,7 +35,7 @@ public class PauseManager : MonoBehaviour
 
     private void PauseOn()
     {
-        isPaused = true;
+        IsPaused = true;
         Time.timeScale = 0f;
         AudioListener.pause = true;
         pauseIndicator?.ShowPaused();
@@ -44,7 +44,7 @@ public class PauseManager : MonoBehaviour
 
     private void PauseOff()
     {
-        isPaused = false;
+        IsPaused = false;
         Time.timeScale = 1f;
         AudioListener.pause = false;
         pauseIndicator?.ShowPlaying();
