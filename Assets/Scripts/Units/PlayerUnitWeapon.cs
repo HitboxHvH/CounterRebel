@@ -65,6 +65,9 @@ public class PlayerUnitWeapon : MonoBehaviour
     [SerializeField] private AudioClip tacticalReloadAudio;
     private AudioSource audioSource;
 
+    //Test new code
+    private IExternalRotationTarget externalRotationTarget;
+
 
 
     //To do: [Conditional] использовать для скрытия логов впроде перед тем как заливать в прод необходимо добавить
@@ -75,6 +78,9 @@ public class PlayerUnitWeapon : MonoBehaviour
         shotLayer = LayerMask.GetMask("PlayerUnit", "EnemyUnit", "Wall");
         weaponLineRenderer = shotOrigin.GetComponent<LineRenderer>(); if (weaponLineRenderer == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'weaponLineRenderer' не найден!");  
         audioSource = GetComponent<AudioSource>(); if (audioSource == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'audioSource' не найден!");
+
+        //Test
+        externalRotationTarget = GetComponent<IExternalRotationTarget>(); if (externalRotationTarget == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'externalRotationTarget' не найден!");
     }
 
     void Start()
@@ -90,7 +96,8 @@ public class PlayerUnitWeapon : MonoBehaviour
         {
             Vector2 directionToTarget = unitVision.CurrentTarget.position - transform.position;
             //To do: Ручной поворот главнее стоит сделать расчет directionToTarget локальной чтобы он не запоминал
-            transform.up = -directionToTarget; //To do: Лучше ссылаться на метод поворота из контроллера
+            //transform.up = -directionToTarget; //To do: Лучше ссылаться на метод поворота из контроллера
+            externalRotationTarget?.SetExternalRotation(directionToTarget); //Test new unstable code
             weaponRaycast = Physics2D.Raycast(shotOrigin.position, shotDirection, maxShotDistance, shotLayer);
 
             //To do: WeaponLineRenderer не нужен в оружии он должен вызываться и работать внутри вижн системы
@@ -107,6 +114,8 @@ public class PlayerUnitWeapon : MonoBehaviour
         }
         else
         {
+            //To do: Он не должен спамить но пока спамит пофиг
+            externalRotationTarget?.ClearExternalRotation(); //Test 
             weaponRaycast = default;
             if (weaponLineRenderer.enabled == true) weaponLineRenderer.enabled = false;
         }

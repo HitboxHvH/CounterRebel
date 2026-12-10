@@ -37,7 +37,7 @@ public class UnitVision : MonoBehaviour
     private float nextSearchTime;
     private Collider2D[] fovBuffer = new Collider2D[50];
     private Collider2D[] perceptionBuffer = new Collider2D[10];
-    private enum DetectionZone { None, Perception, Fov }
+    private enum DetectionZone {None, Perception, Fov}
     private ContactFilter2D targetFilter;
     private LayerMask wallLayer;
     private PauseManager pauseManager;
