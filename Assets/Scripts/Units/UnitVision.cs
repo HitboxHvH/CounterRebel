@@ -37,10 +37,12 @@ public class UnitVision : MonoBehaviour
     private float nextSearchTime;
     private Collider2D[] fovBuffer = new Collider2D[50];
     private Collider2D[] perceptionBuffer = new Collider2D[10];
+    private enum DetectionZone { None, Perception, Fov }
     private ContactFilter2D targetFilter;
     private LayerMask wallLayer;
-    private IHealth currentTargetHealth;
+    private PauseManager pauseManager;
     public Transform CurrentTarget {get;private set;}
+    private IHealth currentTargetHealth;
 
     
 
@@ -51,15 +53,22 @@ public class UnitVision : MonoBehaviour
         nextSearchTime = Time.time;
     }
 
+    void Start()
+    {
+        pauseManager = FindFirstObjectByType<PauseManager>(); if (pauseManager == null) Debug.LogWarning($"UnitVision: Обьект {name} компонент 'pauseManager' не найден!");
+    }
+
     void Update()
     {
-        if (CurrentTarget != null && IsTargetValid(CurrentTarget) == false)
+        if (pauseManager != null && pauseManager.IsPaused) return;
+
+        if (CurrentTarget != null && !IsTargetValid(CurrentTarget))
         {
             SetTarget(null);
         }
 
         if (Time.time >= nextSearchTime)
-        {
+        {   
             Transform perceptionTarget = ScanPerceptionCircle();
             if (perceptionTarget != null)
             {
@@ -94,12 +103,12 @@ public class UnitVision : MonoBehaviour
     private void SetTarget(Transform newTarget)
     {
         CurrentTarget = newTarget;
-        currentTargetHealth = newTarget != null && newTarget.TryGetComponent<IHealth>(out var iAlive) ? iAlive : null;
+        currentTargetHealth = newTarget != null && newTarget.TryGetComponent<IHealth>(out var health) ? health : null;
     }
 
 
     /*To do:
-    Обновление происходит даже на паузе в текущий момент используется система timeScale встроенная в Unity,
+    В текущий момент используется система timeScale встроенная в Unity,
     но позже проект будет детерминирован для стабильности симуляции где уже будет использоваться своя система тиков
     */
     private bool IsTargetValid(Transform target)
@@ -109,36 +118,41 @@ public class UnitVision : MonoBehaviour
         if (target == CurrentTarget && currentTargetHealth != null && !currentTargetHealth.IsAlive) return false;
         Vector2 directionToTarget = (target.position - transform.position).normalized;
         float distanceToTarget = Vector2.Distance(transform.position, target.position);
-        bool inPerceptionCircle = distanceToTarget <= perceptionRadius;
-        bool inFieldOfView = distanceToTarget <= fovRadius && Vector2.Angle(-transform.up, directionToTarget) <= fieldOfView / 2;
-        if (inPerceptionCircle == false && inFieldOfView == false) return false;
+        if (GetZone(distanceToTarget, directionToTarget) == DetectionZone.None) return false;
         RaycastHit2D hitWallCollider = Physics2D.Raycast(transform.position, directionToTarget, distanceToTarget, wallLayer); 
         if (hitWallCollider.collider != null) return false;
         return true;
     }
 
+    private DetectionZone GetZone(float distance, Vector2 direction)
+    {
+        if (distance <= perceptionRadius) return DetectionZone.Perception;
+        if (distance <= fovRadius && Vector2.Angle(-transform.up, direction) <= fieldOfView / 2) return DetectionZone.Fov;
+        return DetectionZone.None;
+    }
+
 
     private Transform ScanPerceptionCircle()
     {
-        return Scan(perceptionBuffer, perceptionRadius, checkFov: false);
+        return Scan(perceptionBuffer, perceptionRadius, DetectionZone.Perception);
     }
 
     private Transform ScanFieldOfView()
-    {   
-        return Scan(fovBuffer, fovRadius, checkFov: true);
+    {
+        return Scan(fovBuffer, fovRadius, DetectionZone.Fov);
     }
 
-    private Transform Scan(Collider2D[] buffer, float radius, bool checkFov)
+    private Transform Scan(Collider2D[] buffer, float radius, DetectionZone requiredZone)
     {
         /*To do: 
         Лучше сделать 1 вызов скана с максимальным радиусом для уменьшения просчета физических обьектов 
         а потом проверять дистанцию малого круга
         */
 
-        /*To do:
-        Мерцание цели Scan мериет край (OverLapCirle), IsTargetValid мериет центр.
-        Возможный фикс: ClosestPoint в обоих местах (+ кэш Collider2D в SetTarget).
-        */
+        if (requiredZone == DetectionZone.None)
+        {
+            return null;
+        }
 
         float nearestDistance = Mathf.Infinity;
         Transform newTarget = null;
@@ -147,13 +161,13 @@ public class UnitVision : MonoBehaviour
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hitCollider = buffer[i];
-            if (!hitCollider.TryGetComponent<IHealth>(out var iAlive) || !iAlive.IsAlive) continue;
+            if (!hitCollider.TryGetComponent<IHealth>(out var health) || !health.IsAlive) continue;
             Vector2 directionToTarget = (hitCollider.transform.position - transform.position).normalized;
             float distanceToTarget = Vector2.Distance(transform.position, hitCollider.transform.position);
-            if (checkFov && Vector2.Angle(-transform.up, directionToTarget) > fieldOfView / 2) continue;
+            if (GetZone(distanceToTarget, directionToTarget) != requiredZone) continue;
             RaycastHit2D hitWallCollider = Physics2D.Raycast(transform.position, directionToTarget, distanceToTarget, wallLayer);
             if (hitWallCollider.collider != null) continue;
-
+            
             if (distanceToTarget < nearestDistance)
             {
                 nearestDistance = distanceToTarget;
