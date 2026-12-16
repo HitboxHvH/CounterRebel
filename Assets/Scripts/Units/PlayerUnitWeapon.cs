@@ -30,6 +30,7 @@ public class PlayerUnitWeapon : MonoBehaviour
     private UnitVision unitVision;
     private LayerMask shotLayer;
     private RaycastHit2D weaponRaycast;
+    private IExternalRotationTarget externalRotationTarget;
     private bool isShooting = false;
 
 
@@ -53,7 +54,7 @@ public class PlayerUnitWeapon : MonoBehaviour
     [SerializeField] private GameObject dropSpentCasingPrefab;
     [Tooltip("Префаб сбрасываемого магазина")]
     [SerializeField] private GameObject dropMagazinePrefab;
-    private LineRenderer weaponLineRenderer;
+    private LineRenderer weaponLineRenderer; //To do: Пока выполняет функцию лайнрендера вижн системы
     
 
     [Header("Настройки звука:")]
@@ -65,22 +66,31 @@ public class PlayerUnitWeapon : MonoBehaviour
     [SerializeField] private AudioClip tacticalReloadAudio;
     private AudioSource audioSource;
 
-    //Test new code
-    private IExternalRotationTarget externalRotationTarget;
 
 
-
-    //To do: [Conditional] использовать для скрытия логов впроде перед тем как заливать в прод необходимо добавить
+    //To do: [Conditional] использовать для скрытия логов в проде перед тем как заливать в прод необходимо добавить
     void Awake()
-    {   
-        unitVision = GetComponent<UnitVision>(); if (unitVision == null) Debug.LogError($"UnitWeapon: Обьект {name} компонент 'unitVision' не найден!"); 
+    {
+        unitVision = GetComponent<UnitVision>(); 
+        if (unitVision == null)
+        {
+            Debug.LogError($"UnitWeapon: Обьект {name} компонент 'unitVision' не найден!");
+            enabled = false;
+            return;
+        }
+
         ammoInMagazine = magazineSize + 1;
         shotLayer = LayerMask.GetMask("PlayerUnit", "EnemyUnit", "Wall");
+        externalRotationTarget = GetComponent<IExternalRotationTarget>(); if (externalRotationTarget == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'externalRotationTarget' не найден!");
+        
+        if (shotOrigin == null)
+        {
+            Debug.LogError($"UnitWeapon: Обьект {name} обьект 'shotOrigin' не найден!");
+            enabled = false;
+            return;
+        }
         weaponLineRenderer = shotOrigin.GetComponent<LineRenderer>(); if (weaponLineRenderer == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'weaponLineRenderer' не найден!");  
         audioSource = GetComponent<AudioSource>(); if (audioSource == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'audioSource' не найден!");
-
-        //Test
-        externalRotationTarget = GetComponent<IExternalRotationTarget>(); if (externalRotationTarget == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'externalRotationTarget' не найден!");
     }
 
     void Start()
@@ -90,17 +100,14 @@ public class PlayerUnitWeapon : MonoBehaviour
 
     void Update()
     {
-        if (pauseManager != null && pauseManager.IsPaused == true) return;
+        if (pauseManager != null && pauseManager.IsPaused) return;
 
         if (unitVision.CurrentTarget != null)
         {
             Vector2 directionToTarget = unitVision.CurrentTarget.position - transform.position;
-            //To do: Ручной поворот главнее стоит сделать расчет directionToTarget локальной чтобы он не запоминал
-            //transform.up = -directionToTarget; //To do: Лучше ссылаться на метод поворота из контроллера
-            externalRotationTarget?.SetExternalRotation(directionToTarget); //Test new unstable code
+            externalRotationTarget?.SetExternalRotation(directionToTarget);
             weaponRaycast = Physics2D.Raycast(shotOrigin.position, shotDirection, maxShotDistance, shotLayer);
-
-            //To do: WeaponLineRenderer не нужен в оружии он должен вызываться и работать внутри вижн системы
+            
             if (weaponRaycast.collider != null && weaponRaycast.collider.CompareTag("Player"))
             {
                 if (weaponLineRenderer.enabled == false) weaponLineRenderer.enabled = true;
@@ -115,7 +122,7 @@ public class PlayerUnitWeapon : MonoBehaviour
         else
         {
             //To do: Он не должен спамить но пока спамит пофиг
-            externalRotationTarget?.ClearExternalRotation(); //Test 
+            externalRotationTarget?.ClearExternalRotation();
             weaponRaycast = default;
             if (weaponLineRenderer.enabled == true) weaponLineRenderer.enabled = false;
         }
@@ -193,7 +200,7 @@ public class PlayerUnitWeapon : MonoBehaviour
             return;
         }
 
-        if (pauseManager.IsPaused)
+        if (pauseManager != null && pauseManager.IsPaused)
         {   
             isReloadBuffered = true;
             Debug.Log($"UnitWeapon: Боец {name} не может перезарядиться во время паузы, его действие закешировано.");

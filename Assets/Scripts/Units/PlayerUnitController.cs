@@ -290,6 +290,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     {
         GetComponent<Collider2D>().enabled = false;
         rb2D.simulated = false;
+        if (TryGetComponent(out PlayerUnitWeapon playerUnitWeapon)) playerUnitWeapon.enabled = false;
+        if (TryGetComponent(out UnitVision unitVision)) unitVision.enabled = false;
         foreach (Transform child in transform) child.gameObject.SetActive(false);
         if (TryGetComponent(out SpriteRenderer spriteRenderer)) spriteRenderer.sortingOrder = 1;
         if (legsAudioSource != null) legsAudioSource.enabled = false;
