@@ -8,8 +8,8 @@ public interface IUnitControllable
 
     bool IsControllable {get;}
 
-    void OnPrimaryDragStarted();
-    void OnPrimaryDragUpdated(Vector2 pointerPosition);
+    void OnPrimaryDragStarted(PathMode mode);
+    void OnPrimaryDragUpdated(Vector2 pointerPosition, PathMode mode);
     void OnPrimaryDragEnded();
     void OnPrimaryClicked();
 

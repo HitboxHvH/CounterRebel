@@ -10,9 +10,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     
     */
 
-    /*To do:
-    Необходимо разделить скрипт на визуальную часть и логическую часть
-    */
+    //To do: Необходимо разделить скрипт на визуальную часть и логическую часть
+    //To do: Позже стоит добавить систему выносливости чтобы игрок не мог обузить механику перебежки
 
     [Header("Настройки передвижения:")]
     [Tooltip("Скорость бега")]
@@ -30,7 +29,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     [SerializeField] private float minWallDistance = 0.125f;
     [Tooltip("Максимальное кол-во точек пути")]
     [SerializeField] private int maxPathPoints = 500;
-    private List<Vector2> pathPoints = new List<Vector2>();
+    private List<PathPoint> pathPoints = new List<PathPoint>();
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
     private Vector2? manualRotateDirection;
@@ -53,6 +52,9 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     private bool isHovered;
 
 
+    /*To do:
+    Стоит сделать массив звуков ходьбы и бега чтобы звук не приедался
+    */
     [Header("Настройки звука:")]
     [Tooltip("Звук бега")]
     [SerializeField] private AudioClip runningSound;
@@ -104,17 +106,17 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     }
 
 
-    public void OnPrimaryDragStarted()
+    public void OnPrimaryDragStarted(PathMode mode)
     {
         pathPoints.Clear();
-        pathPoints.Add(transform.position);
+        pathPoints.Add(new PathPoint {Position = transform.position, Mode = mode});
         currentPointIndex = 0;
         ResumeMovement();
     }
 
-    public void OnPrimaryDragUpdated(Vector2 pointerPosition)
-    {   
-        Vector2 lastPoint = pathPoints.Count > 0 ? pathPoints[pathPoints.Count - 1] : rb2D.position;
+    public void OnPrimaryDragUpdated(Vector2 pointerPosition, PathMode mode)
+    {
+        Vector2 lastPoint = pathPoints.Count > 0 ? pathPoints[pathPoints.Count - 1].Position : rb2D.position;
         Vector2 dirToPointerPosition = (pointerPosition - lastPoint).normalized;
         float distToPointerPosition = Vector2.Distance(lastPoint, pointerPosition);
         RaycastHit2D wallBetween = Physics2D.Raycast(lastPoint, dirToPointerPosition, distToPointerPosition, pathBlockLayer);
@@ -125,7 +127,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
             if (distToPointerPosition > minPointDistance)
             {
                 isPathSet = true;
-                pathPoints.Add(pointerPosition);
+                pathPoints.Add(new PathPoint {Position = pointerPosition, Mode = mode});
             }
         }
     }
@@ -208,6 +210,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     private void UpdateMovementFeedback()
     {
+        /*To do:
+        Сейчас играет анимация ходьбы и звук ходьбы,
+        позже стоит добавить анимацию бега и звук бега
+        */
         if (legsAudioSource == null || legsAnimator == null) return;
 
         bool isMoving = rb2D.linearVelocity.magnitude > 0.1f;
@@ -236,7 +242,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
                 legsLineRenderer.positionCount = pointsToDraw;
                 for (int i = 1; i < pointsToDraw; i++)
                 {
-                    legsLineRenderer.SetPosition(i, pathPoints[currentPointIndex + i - 1]);
+                    legsLineRenderer.SetPosition(i, pathPoints[currentPointIndex + i - 1].Position);
                 }
                 lastPathPointsCount = pointsToDraw;
                 lastDrawnPointIndex = currentPointIndex;
@@ -303,9 +309,12 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     {
         if (isPathSet && !isStopped && currentPointIndex < pathPoints.Count)
         {
-            Vector2 currentPoint = pathPoints[currentPointIndex];
+            PathPoint current = pathPoints[currentPointIndex];
+            Vector2 currentPoint = current.Position;
             Vector2 directionToPoint = (currentPoint - rb2D.position).normalized;
-            rb2D.linearVelocity = directionToPoint * walkingSpeed;
+
+            float speed = current.Mode == PathMode.Sprint ? runningSpeed : walkingSpeed;
+            rb2D.linearVelocity = directionToPoint * speed;
 
             if (manualRotateDirection == null && requestedRotateDirection == null && directionToPoint != Vector2.zero)
             {

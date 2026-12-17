@@ -29,7 +29,7 @@ public class InputService : MonoBehaviour
 
 
 
-    void Start()
+    void Awake()
     {
         cam = Camera.main; if (cam == null) Debug.LogError($"InputService: Компонент 'cam' не найден!");
         playerUnitMask = LayerMask.GetMask("PlayerUnit"); if (playerUnitMask == 0) Debug.LogError($"InputService: Слой 'playerUnitMask' не найден!");
@@ -61,7 +61,7 @@ public class InputService : MonoBehaviour
         
         if (Keyboard.current != null)
         {
-            HandlePause();   
+            HandlePause();
         }
     }
 
@@ -83,13 +83,15 @@ public class InputService : MonoBehaviour
                 if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
                 {
                     primaryDraggedUnit = primaryPressedUnit;
-                    primaryDraggedUnit.OnPrimaryDragStarted();
+                    PathMode mode = Keyboard.current.shiftKey.isPressed ? PathMode.Sprint : PathMode.Walk;
+                    primaryDraggedUnit.OnPrimaryDragStarted(mode);
                     ClearSecondary();
                 }
             
                 if (primaryDraggedUnit != null)
                 {
-                    primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition);
+                    PathMode mode = Keyboard.current.shiftKey.isPressed ? PathMode.Sprint : PathMode.Walk;
+                    primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition, mode);
                 }
             }
             else
