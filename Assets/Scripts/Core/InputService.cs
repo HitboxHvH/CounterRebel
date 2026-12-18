@@ -83,19 +83,20 @@ public class InputService : MonoBehaviour
                 if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
                 {
                     primaryDraggedUnit = primaryPressedUnit;
-                    PathMode mode = Keyboard.current.shiftKey.isPressed ? PathMode.Sprint : PathMode.Walk;
+                    PathMode mode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
                     primaryDraggedUnit.OnPrimaryDragStarted(mode);
                     ClearSecondary();
                 }
             
                 if (primaryDraggedUnit != null)
                 {
-                    PathMode mode = Keyboard.current.shiftKey.isPressed ? PathMode.Sprint : PathMode.Walk;
+                    PathMode mode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
                     primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition, mode);
                 }
             }
             else
-            {   
+            {
+                if (primaryDraggedUnit != null) primaryDraggedUnit.OnPrimaryDragEnded();
                 ClearPrimary();
             }
         }
@@ -146,6 +147,7 @@ public class InputService : MonoBehaviour
             }
             else
             {
+                if (secondaryDraggedUnit != null) secondaryDraggedUnit.OnSecondaryDragEnded();
                 ClearSecondary();
             }
         }

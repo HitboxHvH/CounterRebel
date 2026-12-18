@@ -307,8 +307,13 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     void FixedUpdate()
     {
+        /*To do:
+        Хорошая комбинация!: ПКМ драг + лкм можно сделать огонь на подавление
+        */
+
         if (isPathSet && !isStopped && currentPointIndex < pathPoints.Count)
         {
+            //To do: Сделать плавный переход из ходьбы в бег чтобы это выглядило более естественно
             PathPoint current = pathPoints[currentPointIndex];
             Vector2 currentPoint = current.Position;
             Vector2 directionToPoint = (currentPoint - rb2D.position).normalized;
