@@ -105,7 +105,7 @@ public class PlayerUnitWeapon : MonoBehaviour
         if (unitVision.CurrentTarget != null)
         {
             Vector2 directionToTarget = unitVision.CurrentTarget.position - transform.position;
-            externalRotationTarget?.SetExternalRotation(directionToTarget);
+            //externalRotationTarget?.SetExternalRotation(directionToTarget); //Критично доделать
             weaponRaycast = Physics2D.Raycast(shotOrigin.position, shotDirection, maxShotDistance, shotLayer);
             
             if (weaponRaycast.collider != null && weaponRaycast.collider.CompareTag("Player"))
@@ -121,8 +121,8 @@ public class PlayerUnitWeapon : MonoBehaviour
         }
         else
         {
-            //To do: Он не должен спамить но пока спамит пофиг
-            externalRotationTarget?.ClearExternalRotation();
+            //To do: Он не должен спамить но пока спамит пофиг (критично)
+            //externalRotationTarget?.ClearExternalRotation();
             weaponRaycast = default;
             if (weaponLineRenderer.enabled == true) weaponLineRenderer.enabled = false;
         }

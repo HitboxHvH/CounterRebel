@@ -83,15 +83,15 @@ public class InputService : MonoBehaviour
                 if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
                 {
                     primaryDraggedUnit = primaryPressedUnit;
-                    PathMode mode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
-                    primaryDraggedUnit.OnPrimaryDragStarted(mode);
+                    PathMode pathMode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
+                    primaryDraggedUnit.OnPrimaryDragStarted(pathMode);
                     ClearSecondary();
                 }
             
                 if (primaryDraggedUnit != null)
                 {
-                    PathMode mode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
-                    primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition, mode);
+                    PathMode pathMode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
+                    primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition, pathMode);
                 }
             }
             else
@@ -136,18 +136,24 @@ public class InputService : MonoBehaviour
                 if (secondaryDraggedUnit == null && Vector2.Distance(pointerPosition, secondaryPressPosition) > dragThreshold)
                 {
                     secondaryDraggedUnit = secondaryPressedUnit;
-                    secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition);
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition, rotateMode);
                     ClearPrimary();
                 }
 
                 if (secondaryDraggedUnit != null)
                 {
-                    secondaryDraggedUnit.OnSecondaryDragUpdated(pointerPosition);
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    secondaryDraggedUnit.OnSecondaryDragUpdated(pointerPosition, rotateMode);
                 }
             }
             else
             {
-                if (secondaryDraggedUnit != null) secondaryDraggedUnit.OnSecondaryDragEnded();
+                if (secondaryDraggedUnit != null)
+                {
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    secondaryDraggedUnit.OnSecondaryDragEnded(rotateMode);
+                }
                 ClearSecondary();
             }
         }
@@ -158,7 +164,8 @@ public class InputService : MonoBehaviour
             {
                 if (secondaryDraggedUnit != null)
                 {
-                    secondaryDraggedUnit.OnSecondaryDragEnded();
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    secondaryDraggedUnit.OnSecondaryDragEnded(rotateMode);
                 }
                 else
                 {

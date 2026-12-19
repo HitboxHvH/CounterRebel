@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine.Animations;
 using UnityEngine;
+using NUnit.Framework;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(BoxCollider2D))]
@@ -106,15 +107,15 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     }
 
 
-    public void OnPrimaryDragStarted(PathMode mode)
+    public void OnPrimaryDragStarted(PathMode pathMode)
     {
         pathPoints.Clear();
-        pathPoints.Add(new PathPoint {Position = transform.position, Mode = mode});
+        pathPoints.Add(new PathPoint {Position = transform.position, Mode = pathMode});
         currentPointIndex = 0;
         ResumeMovement();
     }
 
-    public void OnPrimaryDragUpdated(Vector2 pointerPosition, PathMode mode)
+    public void OnPrimaryDragUpdated(Vector2 pointerPosition, PathMode pathMode)
     {
         Vector2 lastPoint = pathPoints.Count > 0 ? pathPoints[pathPoints.Count - 1].Position : rb2D.position;
         Vector2 dirToPointerPosition = (pointerPosition - lastPoint).normalized;
@@ -127,7 +128,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
             if (distToPointerPosition > minPointDistance)
             {
                 isPathSet = true;
-                pathPoints.Add(new PathPoint {Position = pointerPosition, Mode = mode});
+                pathPoints.Add(new PathPoint {Position = pointerPosition, Mode = pathMode});
             }
         }
     }
@@ -150,36 +151,54 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     }
 
 
-    public void OnSecondaryDragStarted(Vector2 pointerPosition)
+    public void OnSecondaryDragStarted(Vector2 pointerPosition, RotateMode rotateMode)
     {
         isRotating = true;
         if (bodyLineRenderer == null) return;
         bodyLineRenderer.positionCount = 2;
         bodyLineRenderer.SetPosition(0, transform.position);
         bodyLineRenderer.SetPosition(1, pointerPosition);
+        //To do: Сейчас временно цвет потом лучше текстуру менять
+        Color rotateColor = rotateMode == RotateMode.Manual ? Color.green : Color.orange;
+        bodyLineRenderer.startColor = rotateColor;
+        bodyLineRenderer.endColor = rotateColor;
     }
 
-    public void OnSecondaryDragUpdated(Vector2 pointerPosition)
+    public void OnSecondaryDragUpdated(Vector2 pointerPosition, RotateMode rotateMode)
     {
-        Vector2 rawManualDir = pointerPosition - (Vector2)transform.position;
-        manualRotateDirection = rawManualDir;
+        Vector2 rawDir = pointerPosition - (Vector2)transform.position;
+        if (rotateMode == RotateMode.Manual) manualRotateDirection = rawDir;
+        else requestedRotateDirection = rawDir;
+        
         if (bodyLineRenderer == null) return;
         bodyLineRenderer.SetPosition(0, transform.position);
-        bodyLineRenderer.SetPosition(1, transform.position + (Vector3)rawManualDir);
+        bodyLineRenderer.SetPosition(1, transform.position + (Vector3)rawDir);
+        //To do: Сейчас временно цвет потом лучше текстуру менять
+        Color rotateColor = rotateMode == RotateMode.Manual ? Color.green : Color.orange;
+        bodyLineRenderer.startColor = rotateColor;
+        bodyLineRenderer.endColor = rotateColor;
     }
 
-    public void OnSecondaryDragEnded()
+    public void OnSecondaryDragEnded(RotateMode rotateMode)
     {
+        //To do: Здесь проверять какой режим и если режим requested то вызывать огонь на подавление
         isRotating = false;
-        if (manualRotateDirection is Vector2 rawManualDir)
+        Vector2? rawDir = rotateMode == RotateMode.Manual ? manualRotateDirection : requestedRotateDirection;
+
+        if (rawDir is Vector2 dir)
         {
-            Vector2 normalizedManualDir = rawManualDir.normalized;
-            manualRotateDirection = normalizedManualDir;
+            Vector2 normalizedDir = dir.normalized;
+            if (rotateMode == RotateMode.Manual) manualRotateDirection = normalizedDir;
+            else requestedRotateDirection = normalizedDir;
 
             if (bodyLineRenderer != null)
             {
                 bodyLineRenderer.SetPosition(0, transform.position);
-                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)normalizedManualDir);
+                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)normalizedDir);
+                //To do: Сейчас временно цвет потом лучше текстуру менять
+                Color rotateColor = rotateMode == RotateMode.Manual ? Color.green : Color.orange;
+                bodyLineRenderer.startColor = rotateColor;
+                bodyLineRenderer.endColor = rotateColor;
             }
         }
         else if (bodyLineRenderer != null)
@@ -319,10 +338,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     void FixedUpdate()
     {
-        /*To do:
-        Хорошая комбинация!: ПКМ драг + лкм можно сделать огонь на подавление
-        */
-
         if (isPathSet && !isStopped && currentPointIndex < pathPoints.Count)
         {
             //To do: Сделать плавный переход из ходьбы в бег чтобы это выглядило более естественно
