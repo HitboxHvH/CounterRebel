@@ -1425,6 +1425,34 @@ PrefabInstance:
       propertyPath: m_Sources.Array.data[0].sourceTransform
       value: 
       objectReference: {fileID: 349875210}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.ctime0
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.key0.b
+      value: 0.14094914
+      objectReference: {fileID: 0}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.key0.g
+      value: 0.5018867
+      objectReference: {fileID: 0}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.key0.r
+      value: 0.029355614
+      objectReference: {fileID: 0}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.key1.b
+      value: 0.14094914
+      objectReference: {fileID: 0}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.key1.g
+      value: 0.5018867
+      objectReference: {fileID: 0}
+    - target: {fileID: 1654884120219299042, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Parameters.colorGradient.key1.r
+      value: 0.029355614
+      objectReference: {fileID: 0}
     - target: {fileID: 5752210598953231310, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

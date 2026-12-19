@@ -161,16 +161,28 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     public void OnSecondaryDragUpdated(Vector2 pointerPosition)
     {
-        manualRotateDirection = pointerPosition - (Vector2)transform.position;
+        Vector2 rawManualDir = pointerPosition - (Vector2)transform.position;
+        manualRotateDirection = rawManualDir;
         if (bodyLineRenderer == null) return;
         bodyLineRenderer.SetPosition(0, transform.position);
-        bodyLineRenderer.SetPosition(1, pointerPosition);
+        bodyLineRenderer.SetPosition(1, transform.position + (Vector3)rawManualDir);
     }
 
     public void OnSecondaryDragEnded()
     {
         isRotating = false;
-        if (manualRotateDirection == null && bodyLineRenderer != null)
+        if (manualRotateDirection is Vector2 rawManualDir)
+        {
+            Vector2 normalizedManualDir = rawManualDir.normalized;
+            manualRotateDirection = normalizedManualDir;
+
+            if (bodyLineRenderer != null)
+            {
+                bodyLineRenderer.SetPosition(0, transform.position);
+                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)normalizedManualDir);
+            }
+        }
+        else if (bodyLineRenderer != null)
         {
             bodyLineRenderer.positionCount = 0;
         }
