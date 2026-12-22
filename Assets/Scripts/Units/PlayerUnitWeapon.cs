@@ -30,7 +30,7 @@ public class PlayerUnitWeapon : MonoBehaviour
     private UnitVision unitVision;
     private LayerMask shotLayer;
     private RaycastHit2D weaponRaycast;
-    private IExternalRotationTarget externalRotationTarget;
+    private IRotatable externalRotationTarget;
     private bool isShooting = false;
 
 
@@ -81,7 +81,7 @@ public class PlayerUnitWeapon : MonoBehaviour
 
         ammoInMagazine = magazineSize + 1;
         shotLayer = LayerMask.GetMask("PlayerUnit", "EnemyUnit", "Wall");
-        externalRotationTarget = GetComponent<IExternalRotationTarget>(); if (externalRotationTarget == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'externalRotationTarget' не найден!");
+        externalRotationTarget = GetComponent<IRotatable>(); if (externalRotationTarget == null) Debug.LogWarning($"UnitWeapon: Обьект {name} компонент 'externalRotationTarget' не найден!");
         
         if (shotOrigin == null)
         {
@@ -121,7 +121,7 @@ public class PlayerUnitWeapon : MonoBehaviour
         }
         else
         {
-            //To do: Он не должен спамить но пока спамит пофиг (критично)
+            //To do: Он не должен спамить но пока спамит пофиг (критично) (Скорее всего больше не понадобится этот метод)
             //externalRotationTarget?.ClearExternalRotation();
             weaponRaycast = default;
             if (weaponLineRenderer.enabled == true) weaponLineRenderer.enabled = false;

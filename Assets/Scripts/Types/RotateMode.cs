@@ -5,5 +5,5 @@ public enum RotateMode
     */
 
     Manual,
-    Requested
+    Suppression,
 }

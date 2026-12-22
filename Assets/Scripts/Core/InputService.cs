@@ -136,14 +136,14 @@ public class InputService : MonoBehaviour
                 if (secondaryDraggedUnit == null && Vector2.Distance(pointerPosition, secondaryPressPosition) > dragThreshold)
                 {
                     secondaryDraggedUnit = secondaryPressedUnit;
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
                     secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition, rotateMode);
                     ClearPrimary();
                 }
 
                 if (secondaryDraggedUnit != null)
                 {
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
                     secondaryDraggedUnit.OnSecondaryDragUpdated(pointerPosition, rotateMode);
                 }
             }
@@ -151,7 +151,7 @@ public class InputService : MonoBehaviour
             {
                 if (secondaryDraggedUnit != null)
                 {
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
                     secondaryDraggedUnit.OnSecondaryDragEnded(rotateMode);
                 }
                 ClearSecondary();
@@ -164,7 +164,7 @@ public class InputService : MonoBehaviour
             {
                 if (secondaryDraggedUnit != null)
                 {
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Requested : RotateMode.Manual;
+                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
                     secondaryDraggedUnit.OnSecondaryDragEnded(rotateMode);
                 }
                 else

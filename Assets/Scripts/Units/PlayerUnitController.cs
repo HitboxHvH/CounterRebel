@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine.Animations;
 using UnityEngine;
-using NUnit.Framework;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(BoxCollider2D))]
-public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathCleanup, IPathClearable, IExternalRotationTarget
+public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable, IDeathCleanup, IPathClearable
 {   
     /*PlayerUnitController:
     
@@ -15,10 +14,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     //To do: Позже стоит добавить систему выносливости чтобы игрок не мог обузить механику перебежки
 
     [Header("Настройки передвижения:")]
-    [Tooltip("Скорость бега")]
-    [SerializeField] private float runningSpeed = 1.5f;
     [Tooltip("Скорость ходьбы")]
     [SerializeField] private float walkingSpeed = 1f;
+    [Tooltip("Скорость бега")]
+    [SerializeField] private float runningSpeed = 1.5f;
     private Rigidbody2D rb2D;
     private bool isStopped;
 
@@ -35,6 +34,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
     private LayerMask pathBlockLayer;
     private Vector2? manualRotateDirection;
     private Vector2? requestedRotateDirection;
+    private Vector2? suppressionRotateDirection;
     private IHealth health;
     private bool isPathSet;
     private bool isRotating;
@@ -166,9 +166,18 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     public void OnSecondaryDragUpdated(Vector2 pointerPosition, RotateMode rotateMode)
     {
+        //To do: Есть баг когда задал поворот подавления лайнрендер не обновляется после
         Vector2 rawDir = pointerPosition - (Vector2)transform.position;
-        if (rotateMode == RotateMode.Manual) manualRotateDirection = rawDir;
-        else requestedRotateDirection = rawDir;
+        if (rotateMode == RotateMode.Manual) 
+        {
+            manualRotateDirection = rawDir;
+            suppressionRotateDirection = null;
+        }
+        else 
+        {
+            suppressionRotateDirection = rawDir;
+            manualRotateDirection = null;
+        }
         
         if (bodyLineRenderer == null) return;
         bodyLineRenderer.SetPosition(0, transform.position);
@@ -181,15 +190,14 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     public void OnSecondaryDragEnded(RotateMode rotateMode)
     {
-        //To do: Здесь проверять какой режим и если режим requested то вызывать огонь на подавление
         isRotating = false;
-        Vector2? rawDir = rotateMode == RotateMode.Manual ? manualRotateDirection : requestedRotateDirection;
+        Vector2? rawDir = rotateMode == RotateMode.Manual ? manualRotateDirection : suppressionRotateDirection;
 
         if (rawDir is Vector2 dir)
         {
             Vector2 normalizedDir = dir.normalized;
             if (rotateMode == RotateMode.Manual) manualRotateDirection = normalizedDir;
-            else requestedRotateDirection = normalizedDir;
+            else suppressionRotateDirection = normalizedDir;
 
             if (bodyLineRenderer != null)
             {
@@ -229,14 +237,14 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
         ConstraintUpdate();
     }
 
-    public void SetExternalRotation(Vector2 externalRotate) => requestedRotateDirection = externalRotate;    
-    public void ClearExternalRotation() => requestedRotateDirection = null;
+    public void SetRotation(Vector2 rotateDirection) => requestedRotateDirection = rotateDirection;
 
 
     void LateUpdate()
     {
         UpdateMovementFeedback();
         UpdatePathVisual();
+        //To do: Сделать метод UpdateRotateVisual где будет обновляться визуал после того как флаг isRotate == false
     }
 
     private void UpdateMovementFeedback()
@@ -318,6 +326,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
         pathPoints.Clear();
         manualRotateDirection = null;
         requestedRotateDirection = null;
+        suppressionRotateDirection = null;
         if (legsLineRenderer != null) legsLineRenderer.positionCount = 0;
         if (bodyLineRenderer != null) bodyLineRenderer.positionCount = 0;
         ToggleStopIndicator();
@@ -338,22 +347,18 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
 
     void FixedUpdate()
     {
+        Vector2 pathDirection = Vector2.zero;
+
         if (isPathSet && !isStopped && currentPointIndex < pathPoints.Count)
-        {
+        {   
             //To do: Сделать плавный переход из ходьбы в бег чтобы это выглядило более естественно
             PathPoint current = pathPoints[currentPointIndex];
             Vector2 currentPoint = current.Position;
             Vector2 directionToPoint = (currentPoint - rb2D.position).normalized;
+            pathDirection = directionToPoint;
 
             float speed = current.Mode == PathMode.Sprint ? runningSpeed : walkingSpeed;
             rb2D.linearVelocity = directionToPoint * speed;
-
-            if (manualRotateDirection == null && requestedRotateDirection == null && directionToPoint != Vector2.zero)
-            {
-                float angleToPoint = Mathf.Atan2(directionToPoint.y, directionToPoint.x) * Mathf.Rad2Deg + 90f;
-                float pointRotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleToPoint, 360f * Time.fixedDeltaTime); // 360f * коэф реакции
-                rb2D.MoveRotation(pointRotation);
-            }
 
             if (Vector2.Distance(rb2D.position, currentPoint) < 0.1f)
             {
@@ -371,13 +376,19 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
                 }
             }
         }
-        else
+        else if (rb2D.linearVelocity != Vector2.zero)
         {
             rb2D.linearVelocity = Vector2.zero;
         }
 
         if (manualRotateDirection is Vector2 manualRotateDir)
         {
+            /*To do:
+            Есть баг когда ведешь ручное управление поворотом и на краю зоны видимости виден вражеский юнит он должен доворачивать прицел
+            но при этом если сделать железный моментальный переход на юнита в зоне видимости ручной поворот перестает быть в приоритете 
+            по идее это можно решить таймером чтобы он не моментально переключался на юнита (но не факт это предположение).
+            */
+
             float angleRotation = Mathf.Atan2(manualRotateDir.y, manualRotateDir.x) * Mathf.Rad2Deg + 90f;
             float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
             rb2D.MoveRotation(rotation);
@@ -391,19 +402,28 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IDeathClea
                 }
             }
         }
-        else
+        else if (requestedRotateDirection is Vector2 requestedRotateDir)
         {
-            /*To do:
-            Есть баг когда ведешь ручное управление поворотом и на краю зоны видимости виден вражеский юнит он должен доворачивать прицел
-            но при этом если сделать железный моментальный переход на юнита в зоне видимости ручной поворот перестает быть в приоритете 
-            по идее это можно решить таймером чтобы он не моментально переключался на юнита (но не факт это предположение).
-            */
-            if (requestedRotateDirection is Vector2 requestedRotateDir)
+            float angleRotation = Mathf.Atan2(requestedRotateDir.y, requestedRotateDir.x) * Mathf.Rad2Deg + 90f;
+            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
+            rb2D.MoveRotation(rotation);
+
+            if (Mathf.Abs(Mathf.DeltaAngle(rotation, angleRotation)) < 1f)
             {
-                float angleRotation = Mathf.Atan2(requestedRotateDir.y, requestedRotateDir.x) * Mathf.Rad2Deg + 90f;
-                float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
-                rb2D.MoveRotation(rotation);
+                requestedRotateDirection = null;
             }
+        }
+        else if (suppressionRotateDirection is Vector2 suppressionDir)
+        {
+            float angleRotation = Mathf.Atan2(suppressionDir.y, suppressionDir.x) * Mathf.Rad2Deg + 90f;
+            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime);
+            rb2D.MoveRotation(rotation);
+        }
+        else if (pathDirection != Vector2.zero)
+        {    
+            float angleToPoint = Mathf.Atan2(pathDirection.y, pathDirection.x) * Mathf.Rad2Deg + 90f;
+            float pointRotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleToPoint, 360f * Time.fixedDeltaTime); // 360f * коэф реакции
+            rb2D.MoveRotation(pointRotation); 
         }
     }
 }
