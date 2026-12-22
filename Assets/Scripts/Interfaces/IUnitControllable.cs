@@ -15,7 +15,7 @@ public interface IUnitControllable
 
     void OnSecondaryDragStarted(Vector2 pointerPosition, RotateMode rotateMode);
     void OnSecondaryDragUpdated(Vector2 pointerPosition, RotateMode rotateMode);
-    void OnSecondaryDragEnded(RotateMode rotateMode);
+    void OnSecondaryDragEnded();
     void OnSecondaryClicked();
 
     void ShowHover();

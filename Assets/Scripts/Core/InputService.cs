@@ -87,7 +87,7 @@ public class InputService : MonoBehaviour
                     primaryDraggedUnit.OnPrimaryDragStarted(pathMode);
                     ClearSecondary();
                 }
-            
+                
                 if (primaryDraggedUnit != null)
                 {
                     PathMode pathMode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
@@ -151,8 +151,7 @@ public class InputService : MonoBehaviour
             {
                 if (secondaryDraggedUnit != null)
                 {
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
-                    secondaryDraggedUnit.OnSecondaryDragEnded(rotateMode);
+                    secondaryDraggedUnit.OnSecondaryDragEnded();
                 }
                 ClearSecondary();
             }
@@ -164,8 +163,7 @@ public class InputService : MonoBehaviour
             {
                 if (secondaryDraggedUnit != null)
                 {
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
-                    secondaryDraggedUnit.OnSecondaryDragEnded(rotateMode);
+                    secondaryDraggedUnit.OnSecondaryDragEnded();
                 }
                 else
                 {

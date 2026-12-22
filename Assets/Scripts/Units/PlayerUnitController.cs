@@ -153,13 +153,19 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
 
     public void OnSecondaryDragStarted(Vector2 pointerPosition, RotateMode rotateMode)
     {
+        //To do: мб стоит сразу рисовать по настоящему вектору а не по поинтер позитион по аналогии с апдейт методом
         isRotating = true;
         if (bodyLineRenderer == null) return;
         bodyLineRenderer.positionCount = 2;
         bodyLineRenderer.SetPosition(0, transform.position);
         bodyLineRenderer.SetPosition(1, pointerPosition);
         //To do: Сейчас временно цвет потом лучше текстуру менять
-        Color rotateColor = rotateMode == RotateMode.Manual ? Color.green : Color.orange;
+        Color rotateColor = rotateMode switch
+        {
+            RotateMode.Manual => Color.green,
+            RotateMode.Suppression => Color.orange,
+            _ => Color.clear
+        };
         bodyLineRenderer.startColor = rotateColor;
         bodyLineRenderer.endColor = rotateColor;
     }
@@ -167,52 +173,79 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     public void OnSecondaryDragUpdated(Vector2 pointerPosition, RotateMode rotateMode)
     {
         //To do: Есть баг когда задал поворот подавления лайнрендер не обновляется после
+        /*To do(Не баг): 
+        есть идея сделать чтобы огонь на подавление делался по мировым координатам а не по локальным 
+        чтобы боец вне зависимости от движения стрелял туда же куда и был направлен огонь на подавление
+        */
         Vector2 rawDir = pointerPosition - (Vector2)transform.position;
-        if (rotateMode == RotateMode.Manual) 
+
+        switch (rotateMode)
         {
-            manualRotateDirection = rawDir;
-            suppressionRotateDirection = null;
-        }
-        else 
-        {
-            suppressionRotateDirection = rawDir;
-            manualRotateDirection = null;
+            case RotateMode.Manual:
+                manualRotateDirection = rawDir;
+                suppressionRotateDirection = null;
+                break;
+
+            case RotateMode.Suppression:
+                suppressionRotateDirection = rawDir;
+                manualRotateDirection = null;
+                break;
+
+            default:
+                return;
         }
         
         if (bodyLineRenderer == null) return;
         bodyLineRenderer.SetPosition(0, transform.position);
         bodyLineRenderer.SetPosition(1, transform.position + (Vector3)rawDir);
+
         //To do: Сейчас временно цвет потом лучше текстуру менять
-        Color rotateColor = rotateMode == RotateMode.Manual ? Color.green : Color.orange;
+        Color rotateColor = rotateMode switch
+        {
+            RotateMode.Manual => Color.green,
+            RotateMode.Suppression => Color.orange,
+            _ => Color.clear
+        };
         bodyLineRenderer.startColor = rotateColor;
         bodyLineRenderer.endColor = rotateColor;
     }
 
-    public void OnSecondaryDragEnded(RotateMode rotateMode)
+    public void OnSecondaryDragEnded()
     {
         isRotating = false;
-        Vector2? rawDir = rotateMode == RotateMode.Manual ? manualRotateDirection : suppressionRotateDirection;
+        Vector2 normalizedDir;
+        RotateMode rotateMode;
 
-        if (rawDir is Vector2 dir)
+        if (manualRotateDirection is Vector2 rawManual)
         {
-            Vector2 normalizedDir = dir.normalized;
-            if (rotateMode == RotateMode.Manual) manualRotateDirection = normalizedDir;
-            else suppressionRotateDirection = normalizedDir;
+            normalizedDir = rawManual.normalized;
+            manualRotateDirection = normalizedDir;
+            rotateMode = RotateMode.Manual;
+        }
+        else if (suppressionRotateDirection is Vector2 rawSuppression)
+        {
+            normalizedDir = rawSuppression.normalized;
+            suppressionRotateDirection = normalizedDir;
+            rotateMode = RotateMode.Suppression;
+        }
+        else
+        {
+            if (bodyLineRenderer != null) bodyLineRenderer.positionCount = 0;
+            return;
+        }
 
-            if (bodyLineRenderer != null)
-            {
-                bodyLineRenderer.SetPosition(0, transform.position);
-                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)normalizedDir);
-                //To do: Сейчас временно цвет потом лучше текстуру менять
-                Color rotateColor = rotateMode == RotateMode.Manual ? Color.green : Color.orange;
-                bodyLineRenderer.startColor = rotateColor;
-                bodyLineRenderer.endColor = rotateColor;
-            }
-        }
-        else if (bodyLineRenderer != null)
+        if (bodyLineRenderer == null) return;
+        bodyLineRenderer.SetPosition(0, transform.position);
+        bodyLineRenderer.SetPosition(1, transform.position + (Vector3)normalizedDir);
+        //To do: Сейчас временно цвет потом лучше текстуру менять
+        Color rotateColor = rotateMode switch
         {
-            bodyLineRenderer.positionCount = 0;
-        }
+            RotateMode.Manual => Color.green,
+            RotateMode.Suppression => Color.orange,
+            _ => Color.clear
+        };
+        bodyLineRenderer.startColor = rotateColor;
+        bodyLineRenderer.endColor = rotateColor;
     }
 
     public void OnSecondaryClicked()
@@ -244,7 +277,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     {
         UpdateMovementFeedback();
         UpdatePathVisual();
-        //To do: Сделать метод UpdateRotateVisual где будет обновляться визуал после того как флаг isRotate == false
+        UpdateRotateVisual();
     }
 
     private void UpdateMovementFeedback()
@@ -288,6 +321,27 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             }
 
             legsLineRenderer.SetPosition(0, transform.position);
+        }
+    }
+
+    private void UpdateRotateVisual()
+    {
+        if (bodyLineRenderer == null) return;
+        //To do: Есть идея сразу рисовать в лейтапдейт а математику оставить в методах
+
+        //To do: Временная затычка
+        if (!isRotating)
+        {
+            if (manualRotateDirection is Vector2 manualDir)
+            {
+                bodyLineRenderer.SetPosition(0, transform.position);
+                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)manualDir);
+            }
+            else if (suppressionRotateDirection is Vector2 suppressionDir)
+            {
+                bodyLineRenderer.SetPosition(0, transform.position);
+                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)suppressionDir);
+            }
         }
     }
 
