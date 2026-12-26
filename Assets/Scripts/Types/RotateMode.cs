@@ -4,7 +4,6 @@ public enum RotateMode
     Режим поворота юнита
     */
 
-    None,
     Manual,
     Suppression,
 }

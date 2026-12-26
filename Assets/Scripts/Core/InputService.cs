@@ -22,9 +22,11 @@ public class InputService : MonoBehaviour
     private Vector2 primaryPressPosition;
     private IUnitControllable primaryPressedUnit;
     private IUnitControllable primaryDraggedUnit;
+    private PathMode pathMode;
     private Vector2 secondaryPressPosition;
     private IUnitControllable secondaryPressedUnit;
     private IUnitControllable secondaryDraggedUnit;
+    private RotateMode rotateMode;
     private float dragThreshold = 0.1f;
 
 
@@ -68,7 +70,7 @@ public class InputService : MonoBehaviour
 
     private void HandlePrimaryAction(IUnitControllable newHoveredUnit)
     {
-        if (secondaryDraggedUnit != null) return;
+        if (secondaryPressedUnit != null) return;
 
         if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
         {
@@ -80,17 +82,29 @@ public class InputService : MonoBehaviour
         {
             if (primaryPressedUnit.IsControllable)
             {
+                //To do: Добавить возможность менять режим в старте
                 if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
                 {
                     primaryDraggedUnit = primaryPressedUnit;
-                    PathMode pathMode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
+                    pathMode = PathMode.Walk;
                     primaryDraggedUnit.OnPrimaryDragStarted(pathMode);
-                    ClearSecondary();
                 }
                 
                 if (primaryDraggedUnit != null)
                 {
-                    PathMode pathMode = (Keyboard.current != null && Keyboard.current.shiftKey.isPressed) ? PathMode.Sprint : PathMode.Walk;
+                    if (Keyboard.current != null && Keyboard.current.shiftKey.wasPressedThisFrame)
+                    {
+                        switch (pathMode)
+                        {
+                            case PathMode.Walk:
+                                pathMode = PathMode.Sprint;
+                                break;
+                            case PathMode.Sprint:
+                                pathMode = PathMode.Walk;
+                                break;
+                        }
+                    }
+                    
                     primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition, pathMode);
                 }
             }
@@ -121,10 +135,10 @@ public class InputService : MonoBehaviour
 
     private void HandleSecondaryAction(IUnitControllable newHoveredUnit)
     {
-        if (primaryDraggedUnit != null) return;
+        if (primaryPressedUnit != null) return;
 
         if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit != null)
-        {   
+        {
             secondaryPressPosition = pointerPosition;
             secondaryPressedUnit = newHoveredUnit;
         }
@@ -133,17 +147,29 @@ public class InputService : MonoBehaviour
         {   
             if (secondaryPressedUnit.IsControllable)
             {
+                //To do: Добавить возможность менять режим в старте
                 if (secondaryDraggedUnit == null && Vector2.Distance(pointerPosition, secondaryPressPosition) > dragThreshold)
                 {
                     secondaryDraggedUnit = secondaryPressedUnit;
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
+                    rotateMode = RotateMode.Manual;
                     secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition, rotateMode);
-                    ClearPrimary();
                 }
 
                 if (secondaryDraggedUnit != null)
                 {
-                    RotateMode rotateMode = Mouse.current.leftButton.isPressed ? RotateMode.Suppression : RotateMode.Manual;
+                    if (Mouse.current.leftButton.wasPressedThisFrame)
+                    {
+                        switch (rotateMode)
+                        {
+                            case RotateMode.Manual:
+                                rotateMode = RotateMode.Suppression;
+                                break;
+                            case RotateMode.Suppression:
+                                rotateMode = RotateMode.Manual;
+                                break;
+                        }
+                    }
+
                     secondaryDraggedUnit.OnSecondaryDragUpdated(pointerPosition, rotateMode);
                 }
             }
