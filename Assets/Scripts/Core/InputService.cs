@@ -99,6 +99,7 @@ public class InputService : MonoBehaviour
                             case PathMode.Walk:
                                 pathMode = PathMode.Sprint;
                                 break;
+                                
                             case PathMode.Sprint:
                                 pathMode = PathMode.Walk;
                                 break;

@@ -24,7 +24,9 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     [Tooltip("Скорость бега")]
     [SerializeField] private float runningSpeed = 1.5f;
     private Rigidbody2D rb2D;
+    private IHealth health;
     private bool isStopped;
+    public bool IsControllable => health != null && health.IsAlive;
 
 
     [Header("Настройки планирования пути:")]
@@ -37,16 +39,23 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     private List<PathPoint> pathPoints = new List<PathPoint>();
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
+    private bool isPathSet;
+
+
+    [Header("Настройки планирования поворота")]
+    [Tooltip("Скорость поворота")]
+    [SerializeField] private float rotationSpeed = 360f;
     private Vector2? manualRotateDirection;
     private Vector2? requestedRotateDirection;
     private Vector2? suppressionRotateDirection;
-    private IHealth health;
-    private bool isPathSet;
-    private bool isRotating;
-    public bool IsControllable => health != null && health.IsAlive;
+    private ISuppressionCapable unitWeapon;
 
 
     [Header("Настройки отображения:")]
+    [Tooltip("Цвет ручного поворота")]
+    [SerializeField] private Color manualColor = Color.green;
+    [Tooltip("Цвет поворота подавления")]
+    [SerializeField] private Color suppressionColor = Color.orange;
     private LineRenderer legsLineRenderer;
     private LineRenderer bodyLineRenderer;
     private Animator legsAnimator;
@@ -66,7 +75,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     [SerializeField] private AudioClip runningSound;
     [Tooltip("Звук ходьбы")]
     [SerializeField] private AudioClip walkingSound;
-    private AudioSource legsAudioSource;
+    private AudioSource legsAudioSource;    
 
 
 
@@ -96,6 +105,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             }
         }
 
+        unitWeapon = GetComponent<ISuppressionCapable>(); if (unitWeapon == null) Debug.LogWarning($"PlayerUnitWeapon: Обьект {name}, компонент 'unitWeapon' не найден!");
         health = GetComponent<IHealth>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
 
         Transform constraintTransform = transform.Find("RotationConstraint");
@@ -110,7 +120,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             constraint = constraintTransform.GetComponent<RotationConstraint>(); if (constraint == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'constraint' не найден!");
         }
     }
-
 
     public void OnPrimaryDragStarted(PathMode pathMode)
     {
@@ -155,103 +164,84 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
         }
     }
 
+    private void StopMovement()
+    {
+        isStopped = true;
+        rb2D.linearVelocity = Vector2.zero;
+        ToggleStopIndicator();
+    }
+
+    private void ResumeMovement()
+    { 
+        isStopped = false;
+        ToggleStopIndicator();
+    }
+
+    private void ToggleStopIndicator()
+    {
+        //To do: Стоп индикатор сломался и некорректно поворачивается
+        if (stopRenderer == null || constraint == null) return;
+        stopRenderer.enabled = isStopped;
+        ConstraintUpdate();
+    }
+
+    private void ConstraintUpdate()
+    {
+        constraint.enabled = isHovered || isStopped;
+    }
+
 
     public void OnSecondaryDragStarted(Vector2 pointerPosition, RotateMode rotateMode)
     {
-        //To do: мб стоит сразу рисовать по настоящему вектору а не по поинтер позитион по аналогии с апдейт методом
-        isRotating = true;
-        if (bodyLineRenderer == null) return;
-        bodyLineRenderer.positionCount = 2;
-        bodyLineRenderer.SetPosition(0, transform.position);
-        bodyLineRenderer.SetPosition(1, pointerPosition);
-        //To do: Сейчас временно цвет потом лучше текстуру менять
-        Color rotateColor = rotateMode switch
-        {
-            RotateMode.Manual => Color.green,
-            RotateMode.Suppression => Color.orange,
-            _ => Color.clear
-        };
-        bodyLineRenderer.startColor = rotateColor;
-        bodyLineRenderer.endColor = rotateColor;
+        Vector2 rawDir = pointerPosition - (Vector2)transform.position;
+        TryApplyRotateDirection(rawDir, rotateMode);
     }
 
     public void OnSecondaryDragUpdated(Vector2 pointerPosition, RotateMode rotateMode)
     {
-        //To do: Есть баг когда задал поворот подавления лайнрендер не обновляется после
         /*To do(Не баг): 
         есть идея сделать чтобы огонь на подавление делался по мировым координатам а не по локальным 
         чтобы боец вне зависимости от движения стрелял туда же куда и был направлен огонь на подавление
         */
         Vector2 rawDir = pointerPosition - (Vector2)transform.position;
+        TryApplyRotateDirection(rawDir, rotateMode);
+    }
 
+    private bool TryApplyRotateDirection(Vector2 rawDir, RotateMode rotateMode)
+    {
         switch (rotateMode)
         {
             case RotateMode.Manual:
                 manualRotateDirection = rawDir;
                 suppressionRotateDirection = null;
-                break;
+                if (unitWeapon != null && unitWeapon.IsSupressing) unitWeapon.SetSuppression(false);
+                return true;
 
             case RotateMode.Suppression:
                 suppressionRotateDirection = rawDir;
                 manualRotateDirection = null;
-                break;
+                return true;
 
             default:
-                return;
+                Debug.LogWarning($"PlayerUnitController: Неизвестный RotateMode '{rotateMode}' в TryApplyRotateDirection.");
+                return false;
         }
-        
-        if (bodyLineRenderer == null) return;
-        bodyLineRenderer.SetPosition(0, transform.position);
-        bodyLineRenderer.SetPosition(1, transform.position + (Vector3)rawDir);
-
-        //To do: Сейчас временно цвет потом лучше текстуру менять
-        Color rotateColor = rotateMode switch
-        {
-            RotateMode.Manual => Color.green,
-            RotateMode.Suppression => Color.orange,
-            _ => Color.clear
-        };
-        bodyLineRenderer.startColor = rotateColor;
-        bodyLineRenderer.endColor = rotateColor;
     }
 
     public void OnSecondaryDragEnded()
     {
-        isRotating = false;
-        Vector2 normalizedDir;
-        RotateMode rotateMode;
-
         if (manualRotateDirection is Vector2 rawManual)
         {
-            normalizedDir = rawManual.normalized;
-            manualRotateDirection = normalizedDir;
-            rotateMode = RotateMode.Manual;
+            manualRotateDirection = rawManual.normalized;
         }
         else if (suppressionRotateDirection is Vector2 rawSuppression)
         {
-            normalizedDir = rawSuppression.normalized;
-            suppressionRotateDirection = normalizedDir;
-            rotateMode = RotateMode.Suppression;
+            suppressionRotateDirection = rawSuppression.normalized;
+            if (unitWeapon != null) unitWeapon.SetSuppression(true);
         }
-        else
-        {
-            if (bodyLineRenderer != null) bodyLineRenderer.positionCount = 0;
-            return;
-        }
-
-        if (bodyLineRenderer == null) return;
-        bodyLineRenderer.SetPosition(0, transform.position);
-        bodyLineRenderer.SetPosition(1, transform.position + (Vector3)normalizedDir);
-        //To do: Сейчас временно цвет потом лучше текстуру менять
-        Color rotateColor = rotateMode switch
-        {
-            RotateMode.Manual => Color.green,
-            RotateMode.Suppression => Color.orange,
-            _ => Color.clear
-        };
-        bodyLineRenderer.startColor = rotateColor;
-        bodyLineRenderer.endColor = rotateColor;
     }
+
+    public void SetRotation(Vector2 rotateDirection) => requestedRotateDirection = rotateDirection;
 
     public void OnSecondaryClicked()
     {
@@ -274,8 +264,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
         hoverRenderer.enabled = false;
         ConstraintUpdate();
     }
-
-    public void SetRotation(Vector2 rotateDirection) => requestedRotateDirection = rotateDirection;
 
 
     void LateUpdate()
@@ -327,53 +315,37 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
 
             legsLineRenderer.SetPosition(0, transform.position);
         }
+        //Test new unstable code
+        else if (!isPathSet && pathPoints.Count == 0)
+        {
+            legsLineRenderer.positionCount = 0;
+        }
     }
 
     private void UpdateRotateVisual()
     {
         if (bodyLineRenderer == null) return;
-        //To do: Есть идея сразу рисовать в лейтапдейт а математику оставить в методах
 
-        //To do: Временная затычка
-        if (!isRotating)
+        if (manualRotateDirection is Vector2 manualDir)
         {
-            if (manualRotateDirection is Vector2 manualDir)
-            {
-                bodyLineRenderer.SetPosition(0, transform.position);
-                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)manualDir);
-            }
-            else if (suppressionRotateDirection is Vector2 suppressionDir)
-            {
-                bodyLineRenderer.SetPosition(0, transform.position);
-                bodyLineRenderer.SetPosition(1, transform.position + (Vector3)suppressionDir);
-            }
+            if (bodyLineRenderer.positionCount == 0) bodyLineRenderer.positionCount = 2;
+            bodyLineRenderer.SetPosition(0, transform.position);
+            bodyLineRenderer.SetPosition(1, transform.position + (Vector3)manualDir);
+            bodyLineRenderer.startColor = manualColor;
+            bodyLineRenderer.endColor = manualColor;
         }
-    }
-
-
-    private void StopMovement()
-    {
-        isStopped = true;
-        rb2D.linearVelocity = Vector2.zero;
-        ToggleStopIndicator();
-    }
-
-    private void ResumeMovement()
-    { 
-        isStopped = false;
-        ToggleStopIndicator();
-    }
-
-    private void ToggleStopIndicator()
-    {   
-        if (stopRenderer == null || constraint == null) return;
-        stopRenderer.enabled = isStopped;
-        ConstraintUpdate();
-    }
-
-    private void ConstraintUpdate()
-    {
-        constraint.enabled = isHovered || isStopped;
+        else if (suppressionRotateDirection is Vector2 suppressionDir)
+        {
+            if (bodyLineRenderer.positionCount == 0) bodyLineRenderer.positionCount = 2;
+            bodyLineRenderer.SetPosition(0, transform.position);
+            bodyLineRenderer.SetPosition(1, transform.position + (Vector3)suppressionDir);
+            bodyLineRenderer.startColor = suppressionColor;
+            bodyLineRenderer.endColor = suppressionColor;
+        }
+        else
+        {
+            bodyLineRenderer.positionCount = 0;
+        }
     }
 
 
@@ -381,11 +353,12 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     {
         isStopped = false;
         isPathSet = false;
-        isRotating = false;
         pathPoints.Clear();
         manualRotateDirection = null;
         requestedRotateDirection = null;
         suppressionRotateDirection = null;
+        if (unitWeapon != null) unitWeapon.SetSuppression(false);
+        //To do: Стоит сделать так чтобы очистка осуществлялась в методах визуала
         if (legsLineRenderer != null) legsLineRenderer.positionCount = 0;
         if (bodyLineRenderer != null) bodyLineRenderer.positionCount = 0;
         ToggleStopIndicator();
@@ -428,10 +401,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
                     rb2D.linearVelocity = Vector2.zero;
                     pathPoints.Clear();
                     currentPointIndex = 0;
-                    if (legsLineRenderer != null)
-                    {
-                        legsLineRenderer.positionCount = 0;
-                    }
+                    // if (legsLineRenderer != null)
+                    // {
+                    //     legsLineRenderer.positionCount = 0;
+                    // }
                 }
             }
         }
@@ -449,22 +422,18 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             */
 
             float angleRotation = Mathf.Atan2(manualRotateDir.y, manualRotateDir.x) * Mathf.Rad2Deg + 90f;
-            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
+            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, rotationSpeed * Time.fixedDeltaTime);
             rb2D.MoveRotation(rotation);
 
             if (Mathf.Abs(Mathf.DeltaAngle(rotation, angleRotation)) < 1f) //To do: Потом добавить проверку вижн системы
             {
                 manualRotateDirection = null;
-                if (isRotating == false && bodyLineRenderer != null)
-                {
-                    bodyLineRenderer.positionCount = 0;
-                }
             }
         }
         else if (requestedRotateDirection is Vector2 requestedRotateDir)
         {
             float angleRotation = Mathf.Atan2(requestedRotateDir.y, requestedRotateDir.x) * Mathf.Rad2Deg + 90f;
-            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime); //360f - Коэф реакции 
+            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, rotationSpeed * Time.fixedDeltaTime); 
             rb2D.MoveRotation(rotation);
 
             if (Mathf.Abs(Mathf.DeltaAngle(rotation, angleRotation)) < 1f)
@@ -475,13 +444,13 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
         else if (suppressionRotateDirection is Vector2 suppressionDir)
         {
             float angleRotation = Mathf.Atan2(suppressionDir.y, suppressionDir.x) * Mathf.Rad2Deg + 90f;
-            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, 360f * Time.fixedDeltaTime);
+            float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, rotationSpeed * Time.fixedDeltaTime);
             rb2D.MoveRotation(rotation);
         }
         else if (pathDirection != Vector2.zero)
         {    
             float angleToPoint = Mathf.Atan2(pathDirection.y, pathDirection.x) * Mathf.Rad2Deg + 90f;
-            float pointRotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleToPoint, 360f * Time.fixedDeltaTime); // 360f * коэф реакции
+            float pointRotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleToPoint, rotationSpeed * Time.fixedDeltaTime);
             rb2D.MoveRotation(pointRotation); 
         }
     }

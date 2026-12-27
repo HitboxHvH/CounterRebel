@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class PlayerUnitWeapon : MonoBehaviour
+public class PlayerUnitWeapon : MonoBehaviour, ISuppressionCapable
 {
     /*PlayerUnitWeapon:
     .....
@@ -31,7 +31,9 @@ public class PlayerUnitWeapon : MonoBehaviour
     private LayerMask shotLayer;
     private RaycastHit2D weaponRaycast;
     private IRotatable externalRotationTarget;
-    private bool isShooting = false;
+    private bool isShooting;
+    private bool isSupressing;
+    public bool IsSupressing => isSupressing; //Test
 
 
     [Header("Настройки перезарядки:")]
@@ -105,7 +107,7 @@ public class PlayerUnitWeapon : MonoBehaviour
         if (unitVision.CurrentTarget != null)
         {
             Vector2 directionToTarget = unitVision.CurrentTarget.position - transform.position;
-            //externalRotationTarget?.SetExternalRotation(directionToTarget); //Критично доделать
+            externalRotationTarget?.SetRotation(directionToTarget);
             weaponRaycast = Physics2D.Raycast(shotOrigin.position, shotDirection, maxShotDistance, shotLayer);
             
             if (weaponRaycast.collider != null && weaponRaycast.collider.CompareTag("Player"))
@@ -135,7 +137,7 @@ public class PlayerUnitWeapon : MonoBehaviour
 
         if (ammoInMagazine > 0)
         {
-            if (isShooting == false && isReloading == false && weaponRaycast.collider != null && weaponRaycast.collider.CompareTag("Enemy"))
+            if (isShooting == false && isReloading == false && weaponRaycast.collider != null && weaponRaycast.collider.CompareTag("Enemy") || isSupressing && isShooting == false && isReloading == false)
             {
                 Shoot();
             }
@@ -152,6 +154,12 @@ public class PlayerUnitWeapon : MonoBehaviour
         }
 
         //if (isReloadBuffered && isShooting == false && isReloading == false) Reload();
+    }
+
+    //Test new unstable code
+    public void SetSuppression(bool value)
+    {
+        isSupressing = value;
     }
 
     private void Shoot()
