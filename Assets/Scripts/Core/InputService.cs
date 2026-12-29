@@ -89,8 +89,7 @@ public class InputService : MonoBehaviour
                     pathMode = PathMode.Walk;
                     primaryDraggedUnit.OnPrimaryDragStarted(pathMode);
                 }
-                
-                if (primaryDraggedUnit != null)
+                else if (primaryDraggedUnit != null)
                 {
                     if (Keyboard.current != null && Keyboard.current.shiftKey.wasPressedThisFrame)
                     {
@@ -155,8 +154,7 @@ public class InputService : MonoBehaviour
                     rotateMode = RotateMode.Manual;
                     secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition, rotateMode);
                 }
-
-                if (secondaryDraggedUnit != null)
+                else if (secondaryDraggedUnit != null)
                 {
                     if (Mouse.current.leftButton.wasPressedThisFrame)
                     {

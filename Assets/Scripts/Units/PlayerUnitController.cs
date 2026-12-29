@@ -50,6 +50,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     private Vector2? suppressionRotateDirection;
     private ISuppressionCapable unitWeapon;
 
+    private UnitVision unitVision; //Test new unstable code
+
 
     [Header("Настройки отображения:")]
     [Tooltip("Цвет ручного поворота")]
@@ -82,6 +84,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     void Awake()
     {
         rb2D = GetComponent<Rigidbody2D>();
+        health = GetComponent<IHealth>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
         bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'BodyLineRenderer' не найден!");
 
@@ -106,7 +109,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
         }
 
         unitWeapon = GetComponent<ISuppressionCapable>(); if (unitWeapon == null) Debug.LogWarning($"PlayerUnitWeapon: Обьект {name}, компонент 'unitWeapon' не найден!");
-        health = GetComponent<IHealth>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
+        //Test new unstable code
+        unitVision = GetComponent<UnitVision>(); if (unitVision == null) Debug.LogWarning($"PlayerUnitWeapon: Обьект {name}, компонент 'unitVision' не найден!");
 
         Transform constraintTransform = transform.Find("RotationConstraint");
         if (constraintTransform == null)
@@ -315,10 +319,9 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
 
             legsLineRenderer.SetPosition(0, transform.position);
         }
-        //Test new unstable code
         else if (!isPathSet && pathPoints.Count == 0)
         {
-            legsLineRenderer.positionCount = 0;
+            if (legsLineRenderer.positionCount != 0) legsLineRenderer.positionCount = 0;
         }
     }
 
@@ -344,7 +347,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
         }
         else
         {
-            bodyLineRenderer.positionCount = 0;
+            if (bodyLineRenderer.positionCount != 0) bodyLineRenderer.positionCount = 0;
         }
     }
 
@@ -401,10 +404,6 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
                     rb2D.linearVelocity = Vector2.zero;
                     pathPoints.Clear();
                     currentPointIndex = 0;
-                    // if (legsLineRenderer != null)
-                    // {
-                    //     legsLineRenderer.positionCount = 0;
-                    // }
                 }
             }
         }
@@ -420,7 +419,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             но при этом если сделать железный моментальный переход на юнита в зоне видимости ручной поворот перестает быть в приоритете 
             по идее это можно решить таймером чтобы он не моментально переключался на юнита (но не факт это предположение).
             */
-
+            
             float angleRotation = Mathf.Atan2(manualRotateDir.y, manualRotateDir.x) * Mathf.Rad2Deg + 90f;
             float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, rotationSpeed * Time.fixedDeltaTime);
             rb2D.MoveRotation(rotation);
@@ -436,6 +435,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             float rotation = Mathf.MoveTowardsAngle(rb2D.rotation, angleRotation, rotationSpeed * Time.fixedDeltaTime); 
             rb2D.MoveRotation(rotation);
 
+            //To do: При довороте до конца мы не должны удалять вектор
             if (Mathf.Abs(Mathf.DeltaAngle(rotation, angleRotation)) < 1f)
             {
                 requestedRotateDirection = null;
