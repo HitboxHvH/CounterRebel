@@ -6,7 +6,19 @@ public class InputService : MonoBehaviour
     /*InputService:
     Сервис отвечает за обработку ввода с устройств ввода
     передает ввод через интерфейс IUnitControllable
+
+    To do: Добавить Input Actions для кросплаформенности
     */
+
+
+    [Header("Настройки:")]
+    [Tooltip("Радиус попадания указателя(в пикселях экрана)")]
+    [SerializeField] private float pointerHitRadiusPixels = 20f;
+    [Tooltip("Порог начала драга(в пикселях экрана)")]
+    [SerializeField] private float dragThresholdPixels = 10f;
+    private float DragThreshold => dragThresholdPixels * (Screen.height / 1080f);
+    private float PointerHitRadius => pointerHitRadiusPixels * (cam.orthographicSize * 2f / Screen.height);
+
 
     [Header("Ссылки:")]
     [Tooltip("Ссылка на контроллер камеры")]
@@ -17,17 +29,18 @@ public class InputService : MonoBehaviour
 
     private Camera cam;
     private Vector2 pointerPosition;
-    private LayerMask playerUnitMask;
-    private IUnitControllable hoveredUnit;
-    private Vector2 primaryPressPosition;
-    private IUnitControllable primaryPressedUnit;
-    private IUnitControllable primaryDraggedUnit;
+    private Vector2 pointerScreenPosition;
+    private LayerMask playerUnitMask; //To do: Ренеймнуть на pointerMask в которой будет маска игрока и противника
+    private UnitRefs newHoveredUnit;
+    private IHoverable hoveredUnit;
+    private Vector2 primaryPressScreenPosition;
+    private UnitRefs primaryPressedUnit;
+    private UnitRefs primaryDraggedUnit;
     private PathMode pathMode;
-    private Vector2 secondaryPressPosition;
-    private IUnitControllable secondaryPressedUnit;
-    private IUnitControllable secondaryDraggedUnit;
+    private Vector2 secondaryPressScreenPosition;
+    private UnitRefs secondaryPressedUnit;
+    private UnitRefs secondaryDraggedUnit;
     private RotateMode rotateMode;
-    private float dragThreshold = 0.1f;
 
 
 
@@ -42,22 +55,10 @@ public class InputService : MonoBehaviour
     {
         if (Mouse.current != null && cam != null)
         {
-            pointerPosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            Collider2D unitHit = Physics2D.OverlapPoint(pointerPosition, playerUnitMask); //To do: Потом можно будет перейти на OverlapCircle для мобилок
-            IUnitControllable newHoveredUnit = null;
-            
-            if (unitHit != null)
-            {
-                unitHit.TryGetComponent(out newHoveredUnit);
-                if (newHoveredUnit == null || !newHoveredUnit.IsControllable)
-                {
-                    newHoveredUnit = null;
-                }
-            }
-
-            HandlePrimaryAction(newHoveredUnit);
-            HandleSecondaryAction(newHoveredUnit);
-            HandleHover(newHoveredUnit);
+            UpdatePointerState();
+            HandlePrimaryAction();
+            HandleSecondaryAction();
+            HandleHover();
             HandleCamera();
         }
         
@@ -68,28 +69,47 @@ public class InputService : MonoBehaviour
     }
 
 
-    private void HandlePrimaryAction(IUnitControllable newHoveredUnit)
+    private void UpdatePointerState()
     {
-        if (secondaryPressedUnit != null) return;
-
-        if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit != null)
+        pointerPosition = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        pointerScreenPosition = Mouse.current.position.ReadValue();
+        Collider2D unitHit = Physics2D.OverlapCircle(pointerPosition, PointerHitRadius, playerUnitMask);
+        newHoveredUnit = default;
+            
+        if (unitHit != null)
         {
-            primaryPressPosition = pointerPosition;
+            unitHit.TryGetComponent(out newHoveredUnit.Controllable);
+            unitHit.TryGetComponent(out newHoveredUnit.Hoverable);
+
+            if (newHoveredUnit.Controllable == null || !newHoveredUnit.Controllable.IsControllable)
+            {
+                newHoveredUnit = default;
+            }
+        }
+    }
+
+    private void HandlePrimaryAction()
+    {
+        if (secondaryPressedUnit.Controllable != null) return;
+
+        if (Mouse.current.leftButton.wasPressedThisFrame && newHoveredUnit.Controllable != null)
+        {
+            primaryPressScreenPosition = pointerScreenPosition;
             primaryPressedUnit = newHoveredUnit;
         }
 
-        if (Mouse.current.leftButton.isPressed && primaryPressedUnit != null)
+        if (Mouse.current.leftButton.isPressed && primaryPressedUnit.Controllable != null)
         {
-            if (primaryPressedUnit.IsControllable)
+            if (primaryPressedUnit.Controllable.IsControllable)
             {
                 //To do: Добавить возможность менять режим в старте
-                if (primaryDraggedUnit == null && Vector2.Distance(pointerPosition, primaryPressPosition) > dragThreshold)
+                if (primaryDraggedUnit.Controllable == null && Vector2.Distance(pointerScreenPosition, primaryPressScreenPosition) > DragThreshold)
                 {
                     primaryDraggedUnit = primaryPressedUnit;
                     pathMode = PathMode.Walk;
-                    primaryDraggedUnit.OnPrimaryDragStarted(pathMode);
+                    primaryDraggedUnit.Controllable.OnPrimaryDragStarted(pathMode);
                 }
-                else if (primaryDraggedUnit != null)
+                else if (primaryDraggedUnit.Controllable != null)
                 {
                     if (Keyboard.current != null && Keyboard.current.shiftKey.wasPressedThisFrame)
                     {
@@ -105,27 +125,27 @@ public class InputService : MonoBehaviour
                         }
                     }
                     
-                    primaryDraggedUnit.OnPrimaryDragUpdated(pointerPosition, pathMode);
+                    primaryDraggedUnit.Controllable.OnPrimaryDragUpdated(pointerPosition, pathMode);
                 }
             }
             else
             {
-                if (primaryDraggedUnit != null) primaryDraggedUnit.OnPrimaryDragEnded();
+                if (primaryDraggedUnit.Controllable != null) primaryDraggedUnit.Controllable.OnPrimaryDragEnded();
                 ClearPrimary();
             }
         }
 
-        if (Mouse.current.leftButton.wasReleasedThisFrame && primaryPressedUnit != null)
+        if (Mouse.current.leftButton.wasReleasedThisFrame && primaryPressedUnit.Controllable != null)
         {   
-            if (primaryPressedUnit.IsControllable)
+            if (primaryPressedUnit.Controllable.IsControllable)
             {
-                if (primaryDraggedUnit != null)
+                if (primaryDraggedUnit.Controllable != null)
                 {
-                    primaryDraggedUnit.OnPrimaryDragEnded();
+                    primaryDraggedUnit.Controllable.OnPrimaryDragEnded();
                 }
                 else
                 {
-                    primaryPressedUnit.OnPrimaryClicked();
+                    primaryPressedUnit.Controllable.OnPrimaryClicked();
                 }
             }
 
@@ -133,28 +153,28 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandleSecondaryAction(IUnitControllable newHoveredUnit)
+    private void HandleSecondaryAction()
     {
-        if (primaryPressedUnit != null) return;
+        if (primaryPressedUnit.Controllable != null) return;
 
-        if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit != null)
+        if (Mouse.current.rightButton.wasPressedThisFrame && newHoveredUnit.Controllable != null)
         {
-            secondaryPressPosition = pointerPosition;
+            secondaryPressScreenPosition = pointerScreenPosition;
             secondaryPressedUnit = newHoveredUnit;
         }
 
-        if (Mouse.current.rightButton.isPressed && secondaryPressedUnit != null)
+        if (Mouse.current.rightButton.isPressed && secondaryPressedUnit.Controllable != null)
         {   
-            if (secondaryPressedUnit.IsControllable)
+            if (secondaryPressedUnit.Controllable.IsControllable)
             {
                 //To do: Добавить возможность менять режим в старте
-                if (secondaryDraggedUnit == null && Vector2.Distance(pointerPosition, secondaryPressPosition) > dragThreshold)
+                if (secondaryDraggedUnit.Controllable == null && Vector2.Distance(pointerScreenPosition, secondaryPressScreenPosition) > DragThreshold)
                 {
                     secondaryDraggedUnit = secondaryPressedUnit;
                     rotateMode = RotateMode.Manual;
-                    secondaryDraggedUnit.OnSecondaryDragStarted(pointerPosition, rotateMode);
+                    secondaryDraggedUnit.Controllable.OnSecondaryDragStarted(pointerPosition, rotateMode);
                 }
-                else if (secondaryDraggedUnit != null)
+                else if (secondaryDraggedUnit.Controllable != null)
                 {
                     if (Mouse.current.leftButton.wasPressedThisFrame)
                     {
@@ -169,30 +189,30 @@ public class InputService : MonoBehaviour
                         }
                     }
 
-                    secondaryDraggedUnit.OnSecondaryDragUpdated(pointerPosition, rotateMode);
+                    secondaryDraggedUnit.Controllable.OnSecondaryDragUpdated(pointerPosition, rotateMode);
                 }
             }
             else
             {
-                if (secondaryDraggedUnit != null)
+                if (secondaryDraggedUnit.Controllable != null)
                 {
-                    secondaryDraggedUnit.OnSecondaryDragEnded();
+                    secondaryDraggedUnit.Controllable.OnSecondaryDragEnded();
                 }
                 ClearSecondary();
             }
         }
 
-        if (Mouse.current.rightButton.wasReleasedThisFrame && secondaryPressedUnit != null)
+        if (Mouse.current.rightButton.wasReleasedThisFrame && secondaryPressedUnit.Controllable != null)
         {   
-            if (secondaryPressedUnit.IsControllable)
+            if (secondaryPressedUnit.Controllable.IsControllable)
             {
-                if (secondaryDraggedUnit != null)
+                if (secondaryDraggedUnit.Controllable != null)
                 {
-                    secondaryDraggedUnit.OnSecondaryDragEnded();
+                    secondaryDraggedUnit.Controllable.OnSecondaryDragEnded();
                 }
                 else
                 {
-                    secondaryPressedUnit.OnSecondaryClicked();
+                    secondaryPressedUnit.Controllable.OnSecondaryClicked();
                 }
             }
 
@@ -200,23 +220,22 @@ public class InputService : MonoBehaviour
         }
     }
 
-    private void HandleHover(IUnitControllable newHoveredUnit)
+    private void HandleHover()
     {
-        IUnitControllable desiredHover;
+        IHoverable desiredHover;
 
-        if (primaryDraggedUnit != null)
+        if (primaryDraggedUnit.Controllable != null)
         {
-            desiredHover = primaryDraggedUnit;
+            desiredHover = primaryDraggedUnit.Hoverable;
         }
-        else if (secondaryDraggedUnit != null)
+        else if (secondaryDraggedUnit.Controllable != null)
         {
-            desiredHover = secondaryDraggedUnit;
+            desiredHover = secondaryDraggedUnit.Hoverable;
         }
         else
         {
-            desiredHover = newHoveredUnit;   
+            desiredHover = newHoveredUnit.Hoverable;
         }
-
 
         if (hoveredUnit == desiredHover) return;
 
@@ -235,20 +254,20 @@ public class InputService : MonoBehaviour
 
     private void ClearPrimary()
     {
-        primaryPressedUnit = null;
-        primaryDraggedUnit = null;
+        primaryPressedUnit = default;
+        primaryDraggedUnit = default;
     }
 
     private void ClearSecondary()
     {
-        secondaryPressedUnit = null;
-        secondaryDraggedUnit = null;
+        secondaryPressedUnit = default;
+        secondaryDraggedUnit = default;
     }
 
 
     private void HandleCamera()
     {
-        if (Mouse.current.middleButton.isPressed && primaryDraggedUnit == null && secondaryDraggedUnit == null)
+        if (Mouse.current.middleButton.isPressed && primaryDraggedUnit.Controllable == null && secondaryDraggedUnit.Controllable == null)
         {
             cameraController?.Pan(pointerPosition);
         }

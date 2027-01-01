@@ -18,6 +18,7 @@ public interface IUnitControllable
     void OnSecondaryDragEnded();
     void OnSecondaryClicked();
 
+    //To do: Убрать отсюда эти два метода
     void ShowHover();
     void HideHover();
 }

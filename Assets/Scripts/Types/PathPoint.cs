@@ -2,7 +2,7 @@ using UnityEngine;
 
 public struct PathPoint
 {
-    /*PathPoint:
+    /*PathPoint ренеймнуть в PathData:
     Структура которая хранит позицию и режим передвижения.
     */
 

@@ -5,7 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(BoxCollider2D))]
 public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable, IDeathCleanup, IPathClearable
-{   
+{
     /*PlayerUnitController:
     
     */
@@ -16,7 +16,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     Необходимо отображать перебежку пути отдельным цветом/текстурой чтобы игрок мог понять что механика работает 
     но реализовать это через базовый LineRenderer скорее всего нельзя или на грани возможности его функционала так что
     для этого придется написать свой LineRenderer.
-    */
+    */ 
 
     [Header("Настройки передвижения:")]
     [Tooltip("Скорость ходьбы")]
@@ -36,6 +36,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     [SerializeField] private float minWallDistance = 0.125f;
     [Tooltip("Максимальное кол-во точек пути")]
     [SerializeField] private int maxPathPoints = 500;
+    //To do: Добавить в структуру PathPoints поворот и при движении на каждой точке считывать данные поворота и обрабатывать их
     private List<PathPoint> pathPoints = new List<PathPoint>();
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
@@ -48,6 +49,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     private Vector2? manualRotateDirection;
     private Vector2? requestedRotateDirection;
     private Vector2? suppressionRotateDirection;
+
     private ISuppressionCapable unitWeapon;
 
     private UnitVision unitVision; //Test new unstable code
@@ -77,7 +79,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     [SerializeField] private AudioClip runningSound;
     [Tooltip("Звук ходьбы")]
     [SerializeField] private AudioClip walkingSound;
-    private AudioSource legsAudioSource;    
+    private AudioSource legsAudioSource;
 
 
 
@@ -400,6 +402,7 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
                 currentPointIndex++;
                 if (currentPointIndex >= pathPoints.Count)
                 {
+                    //To do: При достижении конца пусти сбрасывать повороты всех видов
                     isPathSet = false;
                     rb2D.linearVelocity = Vector2.zero;
                     pathPoints.Clear();

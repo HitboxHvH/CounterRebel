@@ -651,6 +651,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 128e02f6b72d3f345858112f66503a72, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InputService
+  pointerHitRadiusPixels: 20
+  dragThresholdPixels: 10
   cameraController: {fileID: 519420033}
   pauseManager: {fileID: 2129301488}
 --- !u!4 &347573855
