@@ -1,22 +1,14 @@
+
 using System.Collections.Generic;
-using UnityEngine.Animations;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(BoxCollider2D))]
-public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable, IDeathCleanup, IPathClearable
+public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable, IUnitState, IDeathCleanup, IPathClearable
 {
     /*PlayerUnitController:
     
     */
-
-    //To do: Необходимо разделить скрипт на визуальную часть и логическую часть
-    //To do: Позже стоит добавить систему выносливости чтобы игрок не мог обузить механику перебежки
-    /*To do(Критично): 
-    Необходимо отображать перебежку пути отдельным цветом/текстурой чтобы игрок мог понять что механика работает 
-    но реализовать это через базовый LineRenderer скорее всего нельзя или на грани возможности его функционала так что
-    для этого придется написать свой LineRenderer.
-    */ 
 
     [Header("Настройки передвижения:")]
     [Tooltip("Скорость ходьбы")]
@@ -26,6 +18,8 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     private Rigidbody2D rb2D;
     private IHealth health;
     private bool isStopped;
+    public bool IsStopped => isStopped;
+    public bool IsMoving => rb2D.linearVelocity.magnitude > 0.1f;
     public bool IsControllable => health != null && health.IsAlive;
 
 
@@ -36,11 +30,13 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     [SerializeField] private float minWallDistance = 0.125f;
     [Tooltip("Максимальное кол-во точек пути")]
     [SerializeField] private int maxPathPoints = 500;
-    //To do: Добавить в структуру PathPoints поворот и при движении на каждой точке считывать данные поворота и обрабатывать их
-    private List<PathPoint> pathPoints = new List<PathPoint>();
+    private List<PathOrder> pathOrders = new List<PathOrder>();
     private int currentPointIndex;
     private LayerMask pathBlockLayer;
     private bool isPathSet;
+    public IReadOnlyList<PathOrder> PathOrders => pathOrders;
+    public int CurrentPointIndex => currentPointIndex;
+    public bool IsPathSet => isPathSet;
 
 
     [Header("Настройки планирования поворота")]
@@ -49,37 +45,10 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     private Vector2? manualRotateDirection;
     private Vector2? requestedRotateDirection;
     private Vector2? suppressionRotateDirection;
-
     private ISuppressionCapable unitWeapon;
-
-    private UnitVision unitVision; //Test new unstable code
-
-
-    [Header("Настройки отображения:")]
-    [Tooltip("Цвет ручного поворота")]
-    [SerializeField] private Color manualColor = Color.green;
-    [Tooltip("Цвет поворота подавления")]
-    [SerializeField] private Color suppressionColor = Color.orange;
-    private LineRenderer legsLineRenderer;
-    private LineRenderer bodyLineRenderer;
-    private Animator legsAnimator;
-    private SpriteRenderer stopRenderer;
-    private SpriteRenderer hoverRenderer;
-    private RotationConstraint constraint;
-    private int lastPathPointsCount;
-    private int lastDrawnPointIndex;
-    private bool isHovered;
-
-
-    /*To do:
-    Стоит сделать массив звуков ходьбы и бега чтобы звук не приедался
-    */
-    [Header("Настройки звука:")]
-    [Tooltip("Звук бега")]
-    [SerializeField] private AudioClip runningSound;
-    [Tooltip("Звук ходьбы")]
-    [SerializeField] private AudioClip walkingSound;
-    private AudioSource legsAudioSource;
+    private UnitVision unitVision; //To do: Стоит убрать так как практически не используется
+    public Vector2? ManualRotateDirection => manualRotateDirection;
+    public Vector2? SuppressionRotateDirection => suppressionRotateDirection;
 
 
 
@@ -88,78 +57,45 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
         rb2D = GetComponent<Rigidbody2D>();
         health = GetComponent<IHealth>(); if (health == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'health' не найден!");
         pathBlockLayer = LayerMask.GetMask("Wall", "Obstacle");
-        bodyLineRenderer = GetComponent<LineRenderer>(); if (bodyLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'BodyLineRenderer' не найден!");
-
-        Transform legsTransform = transform.Find("Legs");
-        if (legsTransform == null)
-        {
-            Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'Legs' не найден!");
-        }
-        else
-        {
-            legsLineRenderer = legsTransform.GetComponent<LineRenderer>(); if (legsLineRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsLineRenderer' не найден!");
-            legsAnimator = legsTransform.GetComponent<Animator>(); if (legsAnimator == null) Debug.LogError($"PlayerUnitController: Обьект {name}, компонент 'LegsAnimator' не найден!"); 
-            legsAudioSource = legsTransform.GetComponent<AudioSource>();
-            if (legsAudioSource == null)
-            {
-                Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'LegsAudioSource' не найден!");
-            }
-            else
-            {
-                legsAudioSource.clip = walkingSound;
-            }
-        }
-
         unitWeapon = GetComponent<ISuppressionCapable>(); if (unitWeapon == null) Debug.LogWarning($"PlayerUnitWeapon: Обьект {name}, компонент 'unitWeapon' не найден!");
-        //Test new unstable code
         unitVision = GetComponent<UnitVision>(); if (unitVision == null) Debug.LogWarning($"PlayerUnitWeapon: Обьект {name}, компонент 'unitVision' не найден!");
-
-        Transform constraintTransform = transform.Find("RotationConstraint");
-        if (constraintTransform == null)
-        {
-            Debug.LogWarning($"PlayerUnitController: Обьект {name}, дочерний обьект 'RotationConstraint' не найден!");
-        }
-        else
-        {   
-            hoverRenderer = constraintTransform.Find("HoverIndicator").GetComponent<SpriteRenderer>(); if (hoverRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'hoverRenderer' не найден!");
-            stopRenderer = constraintTransform.Find("StopIndicator").GetComponent<SpriteRenderer>(); if (stopRenderer == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'stopRenderer' не найден!");
-            constraint = constraintTransform.GetComponent<RotationConstraint>(); if (constraint == null) Debug.LogWarning($"PlayerUnitController: Обьект {name}, компонент 'constraint' не найден!");
-        }
     }
+
+
 
     public void OnPrimaryDragStarted(PathMode pathMode)
     {
-        pathPoints.Clear();
-        pathPoints.Add(new PathPoint {Position = transform.position, Mode = pathMode});
+        pathOrders.Clear();
+        pathOrders.Add(new PathOrder {Position = transform.position, Mode = pathMode});
         currentPointIndex = 0;
         ResumeMovement();
     }
 
     public void OnPrimaryDragUpdated(Vector2 pointerPosition, PathMode pathMode)
     {
-        Vector2 lastPoint = pathPoints.Count > 0 ? pathPoints[pathPoints.Count - 1].Position : rb2D.position;
+        Vector2 lastPoint = pathOrders.Count > 0 ? pathOrders[pathOrders.Count - 1].Position : rb2D.position;
         Vector2 dirToPointerPosition = (pointerPosition - lastPoint).normalized;
         float distToPointerPosition = Vector2.Distance(lastPoint, pointerPosition);
         RaycastHit2D wallBetween = Physics2D.Raycast(lastPoint, dirToPointerPosition, distToPointerPosition, pathBlockLayer);
         Collider2D nearWall = Physics2D.OverlapCircle(pointerPosition, minWallDistance, pathBlockLayer);
 
-        if (wallBetween.collider == null && nearWall == null && pathPoints.Count < maxPathPoints)
+        if (wallBetween.collider == null && nearWall == null && pathOrders.Count < maxPathPoints)
         {
             if (distToPointerPosition > minPointDistance)
             {
                 isPathSet = true;
-                pathPoints.Add(new PathPoint {Position = pointerPosition, Mode = pathMode});
+                pathOrders.Add(new PathOrder {Position = pointerPosition, Mode = pathMode});
             }
         }
     }
 
     public void OnPrimaryDragEnded()
     {
-        isPathSet = pathPoints.Count > 0;
+        isPathSet = pathOrders.Count > 0;
     }
 
     public void OnPrimaryClicked()
-    {   
+    {
         if (isStopped == false)
         {
             StopMovement();
@@ -174,26 +110,11 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     {
         isStopped = true;
         rb2D.linearVelocity = Vector2.zero;
-        ToggleStopIndicator();
     }
 
     private void ResumeMovement()
     { 
         isStopped = false;
-        ToggleStopIndicator();
-    }
-
-    private void ToggleStopIndicator()
-    {
-        //To do: Стоп индикатор сломался и некорректно поворачивается
-        if (stopRenderer == null || constraint == null) return;
-        stopRenderer.enabled = isStopped;
-        ConstraintUpdate();
-    }
-
-    private void ConstraintUpdate()
-    {
-        constraint.enabled = isHovered || isStopped;
     }
 
 
@@ -255,141 +176,38 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
     }
 
 
-    public void ShowHover()
-    {   
-        isHovered = true;
-        if (hoverRenderer == null || constraint == null) return;
-        hoverRenderer.enabled = true;
-        ConstraintUpdate();
-    }
-
-    public void HideHover()
-    {   
-        isHovered = false;
-        if (hoverRenderer == null || constraint == null) return;
-        hoverRenderer.enabled = false;
-        ConstraintUpdate();
-    }
-
-
-    void LateUpdate()
-    {
-        UpdateMovementFeedback();
-        UpdatePathVisual();
-        UpdateRotateVisual();
-    }
-
-    private void UpdateMovementFeedback()
-    {
-        /*To do:
-        Сейчас играет анимация ходьбы и звук ходьбы,
-        позже стоит добавить анимацию бега и звук бега
-        */
-        if (legsAudioSource == null || legsAnimator == null) return;
-
-        bool isMoving = rb2D.linearVelocity.magnitude > 0.1f;
-        legsAnimator.SetBool("IsWalking", isMoving);
-
-        if (isMoving && !legsAudioSource.isPlaying)
-        {
-            legsAudioSource.Play();
-        }
-        else if (!isMoving && legsAudioSource.isPlaying)
-        {
-            legsAudioSource.Stop();
-        }
-    }
-
-    private void UpdatePathVisual()
-    {
-        if (legsLineRenderer == null) return;
-
-        if (isPathSet && !isStopped && pathPoints.Count > 0 && currentPointIndex < pathPoints.Count)
-        {
-            int pointsToDraw = pathPoints.Count - currentPointIndex + 1;
-
-            if (pointsToDraw != lastPathPointsCount || currentPointIndex != lastDrawnPointIndex || legsLineRenderer.positionCount != pointsToDraw)
-            {
-                legsLineRenderer.positionCount = pointsToDraw;
-                for (int i = 1; i < pointsToDraw; i++)
-                {
-                    legsLineRenderer.SetPosition(i, pathPoints[currentPointIndex + i - 1].Position);
-                }
-                lastPathPointsCount = pointsToDraw;
-                lastDrawnPointIndex = currentPointIndex;
-            }
-
-            legsLineRenderer.SetPosition(0, transform.position);
-        }
-        else if (!isPathSet && pathPoints.Count == 0)
-        {
-            if (legsLineRenderer.positionCount != 0) legsLineRenderer.positionCount = 0;
-        }
-    }
-
-    private void UpdateRotateVisual()
-    {
-        if (bodyLineRenderer == null) return;
-
-        if (manualRotateDirection is Vector2 manualDir)
-        {
-            if (bodyLineRenderer.positionCount == 0) bodyLineRenderer.positionCount = 2;
-            bodyLineRenderer.SetPosition(0, transform.position);
-            bodyLineRenderer.SetPosition(1, transform.position + (Vector3)manualDir);
-            bodyLineRenderer.startColor = manualColor;
-            bodyLineRenderer.endColor = manualColor;
-        }
-        else if (suppressionRotateDirection is Vector2 suppressionDir)
-        {
-            if (bodyLineRenderer.positionCount == 0) bodyLineRenderer.positionCount = 2;
-            bodyLineRenderer.SetPosition(0, transform.position);
-            bodyLineRenderer.SetPosition(1, transform.position + (Vector3)suppressionDir);
-            bodyLineRenderer.startColor = suppressionColor;
-            bodyLineRenderer.endColor = suppressionColor;
-        }
-        else
-        {
-            if (bodyLineRenderer.positionCount != 0) bodyLineRenderer.positionCount = 0;
-        }
-    }
-
-
-    public void ClearPathPoints()
+    public void ClearPathPoints() //ClearPathOrders
     {
         isStopped = false;
         isPathSet = false;
-        pathPoints.Clear();
+        pathOrders.Clear();
         manualRotateDirection = null;
         requestedRotateDirection = null;
         suppressionRotateDirection = null;
         if (unitWeapon != null) unitWeapon.SetSuppression(false);
-        //To do: Стоит сделать так чтобы очистка осуществлялась в методах визуала
-        if (legsLineRenderer != null) legsLineRenderer.positionCount = 0;
-        if (bodyLineRenderer != null) bodyLineRenderer.positionCount = 0;
-        ToggleStopIndicator();
     }
 
     public void DisableComponents()
     {
+        //To do: Переработать этот метод
         GetComponent<Collider2D>().enabled = false;
         rb2D.simulated = false;
         if (TryGetComponent(out PlayerUnitWeapon playerUnitWeapon)) playerUnitWeapon.enabled = false;
         if (TryGetComponent(out UnitVision unitVision)) unitVision.enabled = false;
         foreach (Transform child in transform) child.gameObject.SetActive(false);
         if (TryGetComponent(out SpriteRenderer spriteRenderer)) spriteRenderer.sortingOrder = 1;
-        if (legsAudioSource != null) legsAudioSource.enabled = false;
-        enabled = false;
+        //if (legsAudioSource != null) legsAudioSource.enabled = false;
     }
-    
+
 
     void FixedUpdate()
     {
         Vector2 pathDirection = Vector2.zero;
 
-        if (isPathSet && !isStopped && currentPointIndex < pathPoints.Count)
+        if (isPathSet && !isStopped && currentPointIndex < pathOrders.Count)
         {   
             //To do: Сделать плавный переход из ходьбы в бег чтобы это выглядило более естественно
-            PathPoint current = pathPoints[currentPointIndex];
+            PathOrder current = pathOrders[currentPointIndex];
             Vector2 currentPoint = current.Position;
             Vector2 directionToPoint = (currentPoint - rb2D.position).normalized;
             pathDirection = directionToPoint;
@@ -400,12 +218,12 @@ public class PlayerUnitController : MonoBehaviour, IUnitControllable, IRotatable
             if (Vector2.Distance(rb2D.position, currentPoint) < 0.1f)
             {
                 currentPointIndex++;
-                if (currentPointIndex >= pathPoints.Count)
+                if (currentPointIndex >= pathOrders.Count)
                 {
                     //To do: При достижении конца пусти сбрасывать повороты всех видов
                     isPathSet = false;
                     rb2D.linearVelocity = Vector2.zero;
-                    pathPoints.Clear();
+                    pathOrders.Clear();
                     currentPointIndex = 0;
                 }
             }

@@ -625,7 +625,6 @@ GameObject:
   - component: {fileID: 5070146913012296154}
   - component: {fileID: 8813161109315396104}
   - component: {fileID: 8744935674525143611}
-  - component: {fileID: 4066181027682684803}
   - component: {fileID: 3696057995413956116}
   - component: {fileID: 6543721961195752885}
   - component: {fileID: 1534207568181467181}
@@ -748,25 +747,6 @@ MonoBehaviour:
   targetMask:
     serializedVersion: 2
     m_Bits: 128
---- !u!114 &4066181027682684803
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7878954763515846428}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a83eb6826b4fd01428c9c054bc592d18, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovementController
-  runningSpeed: 1.5
-  walkingSpeed: 1
-  minPointDistance: 0.05
-  minWallDistance: 0.125
-  maxPathPoints: 500
-  runningSound: {fileID: 0}
-  walkingSound: {fileID: 8300000, guid: c07da89262845064bb226f3500fdc613, type: 3}
 --- !u!114 &3696057995413956116
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1202,6 +1202,40 @@ MonoBehaviour:
   shotAudio: {fileID: 8300000, guid: 141448560cfdf6d4396ecf247732ac22, type: 3}
   fullReloadAudio: {fileID: 8300000, guid: bae04242fa0ee064fba8a3a3ae4a1a32, type: 3}
   tacticalReloadAudio: {fileID: 8300000, guid: c47fd5e7f16923e48839d4ca5557db41, type: 3}
+--- !u!114 &1421363150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1421363136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72540977a0edbe641a9a5e077708fab0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerUnitLogic
+  walkingSpeed: 1
+  runningSpeed: 1.5
+  minPointDistance: 0.05
+  minWallDistance: 0.125
+  maxPathPoints: 500
+  rotationSpeed: 360
+--- !u!114 &1421363155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1421363136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 374e176aa7989dc4191f8c443edf39d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerUnitView
+  manualColor: {r: 0, g: 1, b: 0, a: 1}
+  suppressionColor: {r: 1, g: 0.6470588, b: 0, a: 1}
+  runningSound: {fileID: 8300000, guid: c07da89262845064bb226f3500fdc613, type: 3}
+  walkingSound: {fileID: 8300000, guid: c07da89262845064bb226f3500fdc613, type: 3}
 --- !u!1 &1598234647
 GameObject:
   m_ObjectHideFlags: 0
@@ -1455,6 +1489,10 @@ PrefabInstance:
       propertyPath: m_Parameters.colorGradient.key1.r
       value: 0.029355614
       objectReference: {fileID: 0}
+    - target: {fileID: 4066181027682684803, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5752210598953231310, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -1514,6 +1552,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7878954763515846428, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
       insertIndex: 4
       addedObject: {fileID: 1421363143}
+    - targetCorrespondingSourceObject: {fileID: 7878954763515846428, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      insertIndex: 5
+      addedObject: {fileID: 1421363150}
+    - targetCorrespondingSourceObject: {fileID: 7878954763515846428, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
+      insertIndex: 6
+      addedObject: {fileID: 1421363155}
     - targetCorrespondingSourceObject: {fileID: 7429648593159561714, guid: d2c3329a8fb38f64d83b91998d863023, type: 3}
       insertIndex: -1
       addedObject: {fileID: 136500399}
